@@ -149,6 +149,74 @@ const fireOk = await page.evaluate(async () => {
 });
 check('图标化后的「开火」按钮触屏仍可正常开火', fireOk.after < fireOk.before, JSON.stringify(fireOk));
 
+// ================= 5. 点按切换持续开镜（锁定）后自由划屏 + 按住瞄准键直接拖动瞄准 =================
+const toggleSwipe = await page.evaluate(async () => {
+  const b = window.__BH__; const g = b.game; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const adsBtn = document.getElementById('btn-ads'); const ar = adsBtn.getBoundingClientRect();
+  const lookZone = document.getElementById('look-zone');
+  const ev = (el, type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1 }));
+  b.input.releaseAds();
+  g.player.yaw = 0; g.player.pitch = 0;
+  // 快速点按瞄准键（<200ms）→ 锁定开镜
+  ev(adsBtn, 'pointerdown', 41, ar.left + ar.width / 2, ar.top + ar.height / 2);
+  await wait(60);
+  ev(adsBtn, 'pointerup', 41, ar.left + ar.width / 2, ar.top + ar.height / 2);
+  await wait(320);
+  const locked = { adsDown: b.input.adsDown, adsLocked: b.input.adsLocked, adsT: +b.vm.adsT.toFixed(2), lockedCls: adsBtn.classList.contains('locked'), yaw0: +g.player.yaw.toFixed(3) };
+  // 锁定后手指已离开按钮：在屏幕任意处划屏
+  ev(lookZone, 'pointerdown', 42, 560, 160);
+  for (let i = 1; i <= 6; i++) { ev(lookZone, 'pointermove', 42, 560 + i * 18, 160 - i * 2); await wait(16); }
+  ev(lookZone, 'pointerup', 42, 668, 148);
+  await wait(120);
+  const afterSwipe = { adsDown: b.input.adsDown, adsLocked: b.input.adsLocked, adsT: +b.vm.adsT.toFixed(2), yaw1: +g.player.yaw.toFixed(3), deltaYaw: +(g.player.yaw - locked.yaw0).toFixed(3) };
+  // 再次点按瞄准键 → 退出开镜
+  ev(adsBtn, 'pointerdown', 43, ar.left + ar.width / 2, ar.top + ar.height / 2);
+  ev(adsBtn, 'pointerup', 43, ar.left + ar.width / 2, ar.top + ar.height / 2);
+  await wait(320);
+  const unlocked = { adsDown: b.input.adsDown, adsLocked: b.input.adsLocked, adsT: +b.vm.adsT.toFixed(2), lockedCls: adsBtn.classList.contains('locked') };
+  return { locked, afterSwipe, unlocked };
+});
+check('触屏点按一下瞄准键：进入持续开镜（锁定高亮，松开手指后仍保持开镜）', toggleSwipe.locked.adsDown && toggleSwipe.locked.adsLocked && toggleSwipe.locked.adsT > 0.7 && toggleSwipe.locked.lockedCls, JSON.stringify(toggleSwipe.locked));
+check('锁定开镜后手指离开按钮：在屏幕任意位置划屏可顺畅转动视角', toggleSwipe.afterSwipe.adsDown && toggleSwipe.afterSwipe.adsLocked && toggleSwipe.afterSwipe.adsT > 0.7 && Math.abs(toggleSwipe.afterSwipe.deltaYaw) > 0.25, JSON.stringify(toggleSwipe.afterSwipe));
+check('再次点按瞄准键：退出锁定开镜并恢复普通视野', toggleSwipe.unlocked.adsDown === false && toggleSwipe.unlocked.adsLocked === false && toggleSwipe.unlocked.adsT < 0.15 && toggleSwipe.unlocked.lockedCls === false, JSON.stringify(toggleSwipe.unlocked));
+
+const holdDrag = await page.evaluate(async () => {
+  const b = window.__BH__; const g = b.game; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const adsBtn = document.getElementById('btn-ads'); const ar = adsBtn.getBoundingClientRect();
+  const ev = (el, type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1 }));
+  b.input.releaseAds();
+  g.player.yaw = 0; g.player.pitch = 0;
+  const cx = ar.left + ar.width / 2, cy = ar.top + ar.height / 2;
+  ev(adsBtn, 'pointerdown', 51, cx, cy);
+  await wait(260);
+  // 按住瞄准键不放，直接拖动手指瞄准（右拇指单指即可开镜瞄准）
+  for (let i = 1; i <= 5; i++) { ev(adsBtn, 'pointermove', 51, cx - i * 16, cy - i * 2); await wait(16); }
+  await wait(100);
+  const during = { adsDown: b.input.adsDown, adsT: +b.vm.adsT.toFixed(2), yaw: +g.player.yaw.toFixed(3), deltaYaw: +g.player.yaw.toFixed(3) };
+  ev(adsBtn, 'pointerup', 51, cx - 80, cy - 10);
+  await wait(260);
+  const after = { adsDown: b.input.adsDown, adsLocked: b.input.adsLocked };
+  return { during, after };
+});
+check('按住瞄准键不松手直接拖动：开镜状态下视角随手势转动（单指也能边开镜边瞄准）', holdDrag.during.adsDown && holdDrag.during.adsT > 0.7 && Math.abs(holdDrag.during.deltaYaw) > 0.2, JSON.stringify(holdDrag.during));
+check('按住瞄准键拖动后松手（长按模式）：正常退出开镜，不会误锁定', holdDrag.after.adsDown === false && holdDrag.after.adsLocked === false, JSON.stringify(holdDrag.after));
+
+// ================= 6. 局内枪械模型缩小（减少视野遮挡） =================
+const gunSize = await page.evaluate(async () => {
+  const b = window.__BH__; const g = b.game; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  g.loadout = { primary: 'rifle', secondary: 'pistol', melee: 'knife' };
+  g._resetAmmo(); g.vm.equip('rifle', { instant: true }); g.weaponId = 'rifle';
+  await wait(150);
+  const m = b.vm.models.rifle; const w = b.vm.weapon;
+  const raw = m.raw.clone(); raw.position.set(0, 0, 0); raw.updateMatrixWorld(true);
+  const box = new b.THREE.Box3().setFromObject(raw);
+  const sx = box.getSize(new b.THREE.Vector3()).x;
+  return { ratio: +((m.scale * sx) / w.modelLength).toFixed(3), weapon: w.id };
+});
+check('局内枪械视图模型整体缩小为原来的 80%（减少挡视野）', gunSize.weapon === 'rifle' && Math.abs(gunSize.ratio - 0.8) < 0.02, JSON.stringify(gunSize));
+await page.waitForTimeout(300);
+await page.screenshot({ path: 'tools/shots/161_mobile_smaller_gun.png' });
+
 check('全程无控制台错误 / 页面异常', errs.length === 0, errs.slice(0, 2).join(' | '));
 
 await browser.close();

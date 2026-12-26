@@ -422,6 +422,11 @@ body.touch-mode .tbtn-fire {
 }
 body.touch-mode .tbtn-ads { right: 114px; bottom: 28px; width: 64px; height: 64px; border-radius: 50%; font-size: 13px; }
 body.touch-mode .tbtn-ads.pressed { background: rgba(69, 214, 255, 0.35); border-color: rgba(120, 225, 255, 0.9); }
+/* 触屏开镜锁定状态（点按一下持续开镜）：保持高亮提示 */
+body.touch-mode .tbtn-ads.locked {
+  background: rgba(69, 214, 255, 0.38); border-color: rgba(130, 230, 255, 0.98);
+  box-shadow: 0 0 18px rgba(69, 214, 255, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
 /* 触屏按键图标（用对应物件简易图形代替文字） */
 .tbtn .ticon { width: 22px; height: 22px; display: block; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tbtn-fire .ticon { width: 34px; height: 34px; }

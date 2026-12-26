@@ -2241,7 +2241,7 @@ export class Game {
     p.slideK = 0;
     p.climbing = null;
     this.input.fireDown = false;
-    this.input.adsDown = false;
+    this.input.releaseAds();
     const weaponName = WEAPON_BY_ID[weaponId]?.name || weaponId;
     this.ui.showRespawn(killer && killer.name ? killer.name : '敌人', weaponName, { attack: this.modeId === 'attack' });
     this.ui.setInspectTag(false);

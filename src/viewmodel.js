@@ -140,7 +140,8 @@ export class ViewModel {
     const box = new THREE.Box3().setFromObject(raw);
     const center = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
-    const scale = w.modelLength / size.x;
+    // 局内枪械整体缩小 20%，减少对视野的遮挡（瞄具与枪口锚点随缩放同步换算）
+    const scale = (w.modelLength / size.x) * 0.8;
 
     // 替换玻璃与发光材质，保证瞄具清晰、避免透射通道开销
     raw.traverse((o) => {

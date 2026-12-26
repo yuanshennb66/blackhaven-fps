@@ -123,6 +123,7 @@ async function newMobilePage(viewport) {
   });
   await page.waitForFunction(() => window.__BH__.vm.adsT > 0.9, { timeout: 8000 });
   await page.screenshot({ path: `${outDir}/43_mobile_ads.png` });
+  await page.waitForTimeout(260);
   await page.evaluate(() => {
     const el = document.getElementById('btn-ads');
     el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 61, pointerType: 'touch', isPrimary: true, buttons: 0 }));

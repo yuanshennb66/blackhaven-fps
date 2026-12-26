@@ -35,6 +35,9 @@ export class Input {
     this.lookLast = { x: 0, y: 0 };
     this.firePointer = null;
     this.adsPointer = null;
+    // 触屏开镜：短按切换持续开镜（锁定），按住时可直接拖动瞄准
+    this.adsLocked = false;
+    this.adsHold = null;
 
     this._onKeyDown = this._onKeyDown.bind(this);
     this._onKeyUp = this._onKeyUp.bind(this);
@@ -85,11 +88,20 @@ export class Input {
   _onBlur() {
     this.keys.clear();
     this.fireDown = false;
-    this.adsDown = false;
+    this.releaseAds();
     this.dragLook = false;
     this.moveX = 0;
     this.moveY = 0;
     this._resetJoystick();
+  }
+
+  // 松开/取消开镜（含触屏锁定开镜状态）
+  releaseAds() {
+    this.adsDown = false;
+    this.adsPointer = null;
+    this.adsLocked = false;
+    this.adsHold = null;
+    if (this.dom && this.dom.btnAds) this.dom.btnAds.classList.remove('pressed', 'locked');
   }
 
   _onMouseMove(e) {
@@ -141,7 +153,7 @@ export class Input {
     this.pointerLocked = locked;
     if (!locked) {
       this.fireDown = false;
-      this.adsDown = false;
+      this.releaseAds();
       if (was && this.enabled && this.onPointerUnlock) this.onPointerUnlock();
     }
   }
@@ -172,7 +184,7 @@ export class Input {
     document.body.classList.toggle('touch-mode', on);
     if (!on) {
       this.fireDown = false;
-      this.adsDown = false;
+      this.releaseAds();
       this.moveX = 0;
       this.moveY = 0;
       this._resetJoystick();
@@ -185,7 +197,7 @@ export class Input {
     this.actions.length = 0;
     this.fireDown = false;
     this.firePressed = false;
-    this.adsDown = false;
+    this.releaseAds();
     this.dragLook = false;
     this.lookDX = 0;
     this.lookDY = 0;
@@ -195,7 +207,6 @@ export class Input {
     this.joyPointer = null;
     this.lookPointer = null;
     this.firePointer = null;
-    this.adsPointer = null;
     this._resetJoystick();
   }
 
@@ -403,26 +414,68 @@ export class Input {
         e.preventDefault();
         e.stopPropagation();
         if (!this.enabled) return;
+        if (kind === 'ads') {
+          // 触屏瞄准键：点按一下 = 持续开镜（锁定），再点一下退出；
+          // 按住 = 临时开镜，按住期间可直接在按钮上拖动瞄准；也可用另一只手指在屏幕任意空白处划屏
+          if (this.adsLocked && !this.adsHold) {
+            this.releaseAds();
+            return;
+          }
+          this.adsPointer = e.pointerId;
+          this.adsDown = true;
+          this.adsHold = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, t0: performance.now(), moved: 0 };
+          el.classList.add('pressed');
+          try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+          return;
+        }
         el.classList.add('pressed');
         if (kind === 'fire') {
           this.firePointer = e.pointerId;
           this.fireDown = true;
           this.firePressed = true;
-        } else {
-          this.adsPointer = e.pointerId;
-          this.adsDown = true;
         }
         try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       });
+      el.addEventListener('pointermove', (e) => {
+        if (kind !== 'ads') return;
+        const h = this.adsHold;
+        if (!h || h.pointerId !== e.pointerId) return;
+        e.preventDefault();
+        const dx = e.clientX - h.lastX;
+        const dy = e.clientY - h.lastY;
+        h.lastX = e.clientX;
+        h.lastY = e.clientY;
+        h.moved += Math.hypot(dx, dy);
+        // 按住瞄准键拖动 → 直接转动视角
+        this.lookDX += dx;
+        this.lookDY += dy;
+      });
       const release = (e) => {
         e.preventDefault();
+        if (kind === 'ads') {
+          const h = this.adsHold;
+          if (!h || h.pointerId !== e.pointerId) return;
+          el.classList.remove('pressed');
+          this.adsHold = null;
+          const dur = performance.now() - h.t0;
+          if (e.type !== 'pointercancel' && dur < 200 && h.moved < 12) {
+            // 短按 → 切换为锁定开镜，松开手指后仍保持开镜，可自由划屏
+            this.adsLocked = true;
+            this.adsDown = true;
+            this.adsPointer = null;
+            el.classList.add('locked');
+          } else {
+            this.adsPointer = null;
+            this.adsDown = false;
+            this.adsLocked = false;
+            el.classList.remove('locked');
+          }
+          return;
+        }
         el.classList.remove('pressed');
         if (kind === 'fire' && this.firePointer === e.pointerId) {
           this.firePointer = null;
           this.fireDown = false;
-        } else if (kind === 'ads' && this.adsPointer === e.pointerId) {
-          this.adsPointer = null;
-          this.adsDown = false;
         }
       };
       el.addEventListener('pointerup', release);
