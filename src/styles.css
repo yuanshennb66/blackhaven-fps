@@ -1152,6 +1152,27 @@ body.touch-mode .ammo-sep, body.touch-mode #hud-reserve { font-size: 10px; }
 body.touch-mode .weapon-sub { display: none; }
 body.touch-mode .weapon-extra { margin-top: 2px; font-size: 8px; }
 body.touch-mode .weapon-main .reload-bar { margin-top: 3px; height: 2px; }
+/* 触屏端：实时排行榜（右上角计分板）整体缩小，减少对视野的遮挡 */
+body.touch-mode .hud-tr { width: 150px; }
+body.touch-mode .score-card { padding: 4px 5px; }
+body.touch-mode .score-card .sp-head { font-size: 8px; letter-spacing: 0.5px; margin-bottom: 2px; line-height: 1.2; }
+body.touch-mode .score-card .sp-row { grid-template-columns: 13px 1fr auto auto; gap: 3px; padding: 0 2px; font-size: 8.5px; line-height: 1.25; }
+body.touch-mode .score-card .sp-rank { font-size: 8px; }
+body.touch-mode .score-card .sp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.touch-mode .score-card .sp-kills { font-size: 10px; min-width: 14px; }
+body.touch-mode .score-card .sp-kd { font-size: 8px; }
+body.touch-mode .score-card .ts-num { font-size: 17px; }
+body.touch-mode .score-card .ts-tag { font-size: 8px; }
+body.touch-mode .score-card .team-score { margin-bottom: 3px; }
+body.touch-mode .score-card .atk-row { font-size: 8.5px; }
+body.touch-mode .score-card .atk-row b { font-size: 8.5px; }
+body.touch-mode .score-card .tc-row { font-size: 8.5px; }
+/* 触屏端：小地图整体缩小 */
+body.touch-mode .minimap-card { width: 112px; padding: 4px 5px; }
+body.touch-mode .minimap-wrap { width: 98px; height: 98px; }
+body.touch-mode .mini-head { margin-bottom: 2px; }
+body.touch-mode .mini-mode { font-size: 9px; letter-spacing: 0.4px; }
+body.touch-mode .mini-timer { font-size: 12px; }
 /* 超矮横屏（如 568×320）：隐藏小地图与次要信息行，优先保证生命条与操作键不重叠 */
 @media (max-height: 350px) and (orientation: landscape) {
   body.touch-mode .hud-tl { display: none; }

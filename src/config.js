@@ -404,6 +404,7 @@ export const DEFAULT_SETTINGS = {
   volume: 0.65,
   quality: 'high', // high | balanced | low
   touchMode: 'auto', // auto | on | off
+  adsSwipe: true, // 触屏开镜时是否允许划屏转动视角
   showFps: true,
   keybinds: { ...DEFAULT_KEYBINDS },
   loadout: { ...DEFAULT_LOADOUT },

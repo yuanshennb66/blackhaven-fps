@@ -194,6 +194,10 @@ export class UI {
       this.settings.touchMode = e.target.value;
       this.callbacks.onSettingsChange?.({ ...this.settings });
     });
+    $('set-ads-swipe')?.addEventListener('change', (e) => {
+      this.settings.adsSwipe = e.target.checked;
+      this.callbacks.onSettingsChange?.({ ...this.settings });
+    });
     $('set-fps')?.addEventListener('change', (e) => {
       this.settings.showFps = e.target.checked;
       this.callbacks.onSettingsChange?.({ ...this.settings });
@@ -225,6 +229,8 @@ export class UI {
     set('set-touch-mode', this.settings.touchMode);
     const fpsEl = $('set-fps');
     if (fpsEl) fpsEl.checked = !!this.settings.showFps;
+    const adsSwipeEl = $('set-ads-swipe');
+    if (adsSwipeEl) adsSwipeEl.checked = this.settings.adsSwipe !== false;
     txt('set-sens-val', Number(this.settings.sensitivity).toFixed(2));
     txt('set-touch-sens-val', Number(this.settings.touchSensitivity).toFixed(2));
     txt('set-volume-val', `${Math.round(this.settings.volume * 100)}%`);

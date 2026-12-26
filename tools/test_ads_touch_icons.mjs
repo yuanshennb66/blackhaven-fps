@@ -220,6 +220,74 @@ const hudCard = await page.evaluate(() => {
   return { w: Math.round(r.width), h: Math.round(r.height), sub: getComputedStyle(sub).display, ammo: parseFloat(getComputedStyle(document.getElementById('hud-ammo')).fontSize) };
 });
 check('触屏 HUD 武器信息卡缩小（宽度 ≤ 200、高度 ≤ 62、隐藏口径小字、弹药字号 ≤ 20）', hudCard.w <= 200 && hudCard.h <= 62 && hudCard.sub === 'none' && hudCard.ammo <= 20, JSON.stringify(hudCard));
+
+// ================= 7. 实时排行榜与小地图缩小 =================
+const hudSmall = await page.evaluate(async () => {
+  const b = window.__BH__; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  b.startMode('ffa');
+  await wait(900);
+  const mm = document.querySelector('.minimap-card').getBoundingClientRect();
+  const mw = document.querySelector('.minimap-wrap').getBoundingClientRect();
+  const tr = document.querySelector('.hud-tr').getBoundingClientRect();
+  const sc = document.querySelector('.score-card').getBoundingClientRect();
+  const topBtn = document.getElementById('btn-pause').getBoundingClientRect();
+  const rows = document.querySelectorAll('.score-card .sp-row').length;
+  const rowFont = parseFloat(getComputedStyle(document.querySelector('.score-card .sp-row')).fontSize);
+  return { mmW: Math.round(mm.width), mwW: Math.round(mw.width), trW: Math.round(tr.width), scH: Math.round(sc.height), scW: Math.round(sc.width), trTop: Math.round(tr.top), topBtnBottom: Math.round(topBtn.bottom), rows, rowFont };
+});
+check('触屏端实时排行榜缩小（宽度 ≤ 155、6 行高度 ≤ 115、行字号 ≤ 9）且不遮挡顶部按钮', hudSmall.trW <= 155 && hudSmall.scW <= 155 && hudSmall.scH <= 115 && hudSmall.rows >= 6 && hudSmall.rowFont <= 9 && hudSmall.trTop >= hudSmall.topBtnBottom, JSON.stringify(hudSmall));
+check('触屏端小地图缩小（卡片宽 ≤ 115、地图宽 ≤ 100）', hudSmall.mmW <= 115 && hudSmall.mwW <= 100, JSON.stringify({ mmW: hudSmall.mmW, mwW: hudSmall.mwW }));
+
+// ================= 8. 设置项「开镜划屏」开关（可开可关，持久化） =================
+const swipeSetting = await page.evaluate(async () => {
+  const b = window.__BH__; const g = b.game; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  b.startMode('duel');
+  await wait(900);
+  g.debugGod = true;
+  g.loadout = { primary: 'rifle', secondary: 'pistol', melee: 'knife' };
+  g._resetAmmo(); g.vm.equip('rifle', { instant: true }); g.weaponId = 'rifle';
+  b.ui.openModal('settings');
+  await wait(200);
+  const cb = document.getElementById('set-ads-swipe');
+  const visible = !!cb && !document.getElementById('settings-modal').classList.contains('hidden') && cb.checked === true;
+  // 关闭「开镜划屏」
+  cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true }));
+  await wait(150);
+  let stored = null; try { stored = JSON.parse(localStorage.getItem('blackhaven_settings_v1') || '{}'); } catch (e) { /* ignore */ }
+  const offState = { adsSwipe: b.settings.adsSwipe, stored: stored?.adsSwipe, cb: cb.checked };
+  b.ui.closeAllModals();
+  await wait(150);
+  const lookZone = document.getElementById('look-zone');
+  const ev = (el, type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1 }));
+  const swipe = async (pid) => {
+    g.player.yaw = 0; g.player.pitch = 0;
+    ev(lookZone, 'pointerdown', pid, 520, 170);
+    for (let i = 1; i <= 5; i++) { ev(lookZone, 'pointermove', pid, 520 + i * 18, 170 - i * 2); await wait(16); }
+    ev(lookZone, 'pointerup', pid, 610, 160);
+    await wait(100);
+    return +g.player.yaw.toFixed(3);
+  };
+  // 关闭状态：开镜后划屏不应转动视角
+  b.input.adsDown = true; await wait(350);
+  const adsTOff = +b.vm.adsT.toFixed(2);
+  const yawOff = await swipe(71);
+  b.input.adsDown = false; await wait(250);
+  // 打开「开镜划屏」
+  b.ui.openModal('settings'); await wait(150);
+  cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));
+  await wait(150);
+  stored = null; try { stored = JSON.parse(localStorage.getItem('blackhaven_settings_v1') || '{}'); } catch (e) { /* ignore */ }
+  const onState = { adsSwipe: b.settings.adsSwipe, stored: stored?.adsSwipe, cb: cb.checked };
+  b.ui.closeAllModals(); await wait(150);
+  b.input.adsDown = true; await wait(350);
+  const adsTOn = +b.vm.adsT.toFixed(2);
+  const yawOn = await swipe(72);
+  b.input.adsDown = false; await wait(200);
+  return { visible, offState, adsTOff, yawOff, onState, adsTOn, yawOn };
+});
+check('设置界面新增「开镜划屏（触屏）」开关：默认开启，可关闭并持久化到本地设置', swipeSetting.visible && swipeSetting.offState.adsSwipe === false && swipeSetting.offState.stored === false && swipeSetting.offState.cb === false && swipeSetting.onState.adsSwipe === true && swipeSetting.onState.stored === true && swipeSetting.onState.cb === true, JSON.stringify({ visible: swipeSetting.visible, off: swipeSetting.offState, on: swipeSetting.onState }));
+check('关闭「开镜划屏」后：触屏开镜时滑动屏幕不再转动视角', swipeSetting.adsTOff > 0.7 && Math.abs(swipeSetting.yawOff) < 0.001, JSON.stringify({ adsT: swipeSetting.adsTOff, yawOff: swipeSetting.yawOff }));
+check('重新开启「开镜划屏」后：触屏开镜时滑动屏幕恢复转动视角', swipeSetting.adsTOn > 0.7 && Math.abs(swipeSetting.yawOn) > 0.25, JSON.stringify({ adsT: swipeSetting.adsTOn, yawOn: swipeSetting.yawOn }));
 await page.waitForTimeout(300);
 await page.screenshot({ path: 'tools/shots/161_mobile_smaller_gun.png' });
 

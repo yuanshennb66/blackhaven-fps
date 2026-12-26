@@ -1450,10 +1450,13 @@ export class Game {
 
     // 视角（开镜时降低灵敏度；狙击镜按倍率进一步降低）
     const look = input.consumeLook();
-    if (look.dx !== 0 || look.dy !== 0) {
+    const adsKLook = smoothstep(this.vm.adsT);
+    // 设置项「开镜划屏」关闭时：触屏开镜状态下忽略划屏视角输入
+    const blockAdsLook = input.touchMode && adsKLook > 0.05 && this.settings.adsSwipe === false;
+    if ((look.dx !== 0 || look.dy !== 0) && !blockAdsLook) {
       const isTouch = input.touchMode;
       const baseSens = isTouch ? 0.0042 * (this.settings.touchSensitivity ?? 1) : 0.0022 * (this.settings.sensitivity ?? 1);
-      const adsK = smoothstep(this.vm.adsT);
+      const adsK = adsKLook;
       const cw = this.currentWeapon;
       const adsZoom = cw && cw.scope ? clamp(cw.adsFov / 60, 0.25, 0.6) : 0.62;
       // 触屏开镜时保留较高划屏灵敏度（按住瞄准的同时另一只手可顺畅划屏瞄准）
