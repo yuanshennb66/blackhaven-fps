@@ -462,8 +462,8 @@ export class ViewModel {
       rot.z += 0.22 * sprintK;
     }
 
-    // 滑铲姿态：枪身压低并侧倾
-    const slideK = smoothstep(clamp(ctx.slide || 0, 0, 1));
+    // 滑铲姿态：枪身压低并侧倾；滑铲开镜时基本收起，保持瞄具居中
+    const slideK = smoothstep(clamp(ctx.slide || 0, 0, 1)) * (1 - adsK * 0.97);
     if (slideK > 0.001) {
       pos.x -= 0.06 * slideK;
       pos.y -= 0.085 * slideK;

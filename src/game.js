@@ -1712,7 +1712,7 @@ export class Game {
     spread += w.moveSpread * clamp(this.speedNorm, 0, 1.2) * (1 - adsK * 0.4);
     if (!p.grounded) spread += w.airSpread;
     if (p.crouch) spread *= 0.82;
-    if (p.slideK > 0.3) spread += 0.85;
+    if (p.slideK > 0.3) spread += 0.85 * (1 - adsK * 0.75);
     return spread;
   }
 
@@ -2464,8 +2464,8 @@ export class Game {
       }
     }
 
-    // 视图模型
-    const adsWanted = this.input.adsDown && p.alive && !p.climbing && p.slideT <= 0;
+    // 视图模型（滑铲过程中同样允许开镜）
+    const adsWanted = this.input.adsDown && p.alive && !p.climbing;
     this.vm.update(dt, {
       ads: adsWanted,
       sprinting: this.sprinting,
@@ -2526,7 +2526,7 @@ export class Game {
     let targetFov = BASE_FOV;
     if (w && w.fireMode !== 'melee' && adsK > 0) targetFov = lerp(BASE_FOV, w.adsFov, adsK);
     if (this.sprinting) targetFov += 2.2 * (1 - adsK);
-    targetFov += slideK * 4.5;
+    targetFov += slideK * 4.5 * (1 - adsK);
     targetFov += this.camPunch;
     if (snap) {
       this.fovCurrent = targetFov;
@@ -2563,7 +2563,7 @@ export class Game {
     const rightZ = -sy;
     // 横向倾斜 + 滑铲侧倾 + 攀爬晃动
     const strafeRoll = -this.moveInputX * 0.013 * (1 - adsK * 0.5) * clamp(this.speedNorm, 0, 1.1);
-    const slideRoll = slideK * 0.055;
+    const slideRoll = slideK * 0.055 * (1 - adsK * 0.95);
     const climbRoll = climbK * Math.sin((this.climbPhase || 0) * Math.PI * 4) * 0.06;
     cam.position.set(
       p.pos.x + rightX * bobX + shY * 0.16,
@@ -2579,6 +2579,14 @@ export class Game {
   }
 
   // ================= 结算 =================
+  // 对局结束时清理场景中的角色模型 / 靶标 / 投掷物 / 炸弹，避免结算画面残留上一局内容
+  _clearSceneActors() {
+    for (const b of this.bots) b.dispose();
+    for (const t of this.targets) t.dispose();
+    this._clearProjectiles();
+    this._removeBombMesh();
+  }
+
   _endMatch() {
     this.state = 'ended';
     this.input.setEnabled(false);
@@ -2590,6 +2598,7 @@ export class Game {
     this.mobileScoreOpen = false;
     this.ui.setScoreboardOpen(false, this);
     const res = this._buildResults();
+    this._clearSceneActors();
     this.ui.showResults(res);
     this.audio.playStinger(res.cls === 'win');
   }
@@ -2605,6 +2614,7 @@ export class Game {
     this.ui.hidePause();
     this.ui.setScoreboardOpen(false, this);
     const res = this._buildResults();
+    this._clearSceneActors();
     this.ui.showResults(res);
     this.audio.playStinger(true);
   }

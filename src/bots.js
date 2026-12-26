@@ -288,7 +288,8 @@ export class Bot {
 
   dispose() {
     if (this.nameplate && this.nameplate.parentNode) this.nameplate.parentNode.removeChild(this.nameplate);
-    if (this.root && this.root.parentNode) this.root.parentNode.removeChild(this.root);
+    // Three.js 场景对象使用 parent（而非 DOM 的 parentNode），否则模型会残留在场景中
+    if (this.root && this.root.parent) this.root.parent.remove(this.root);
   }
 
   // ================= 实体接口 =================
