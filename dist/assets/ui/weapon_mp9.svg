@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320">
+<defs>
+  <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3f9"/><stop offset="1" stop-color="#8d9cb0"/></linearGradient>
+  <linearGradient id="blade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9fb0c4"/></linearGradient>
+  <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d4a5c"/><stop offset="1" stop-color="#1a212b"/></linearGradient>
+  <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6b81"/><stop offset="1" stop-color="#2a3441"/></linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98552"/><stop offset="1" stop-color="#7c4523"/></linearGradient>
+  <linearGradient id="olive" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a9a63"/><stop offset="1" stop-color="#4a5734"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd591"/><stop offset="1" stop-color="#d58a2c"/></linearGradient>
+  <linearGradient id="orange" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9d3c"/><stop offset="1" stop-color="#ffc978"/></linearGradient>
+</defs>
+<ellipse cx="320" cy="276" rx="238" ry="12" fill="#000" opacity="0.30"/>
+<path d="M222 132 L130 132 L130 170 L222 170" stroke="#55657a" stroke-width="11" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="114" y="122" width="16" height="58" rx="6" fill="url(#dark)"/>
+  <rect x="218" y="116" width="204" height="58" rx="11" fill="url(#mid)"/>
+  <rect x="250" y="102" width="140" height="16" rx="5" fill="url(#dark)"/>
+  <rect x="296" y="84" width="58" height="20" rx="6" fill="url(#dark)"/>
+  <rect x="420" y="134" width="46" height="14" fill="url(#steel)"/>
+  <rect x="460" y="124" width="22" height="32" rx="5" fill="url(#dark)"/>
+  <path d="M282 174 L324 174 L316 256 Q314 264 304 264 L290 264 Q282 262 282 252 Z" fill="url(#dark)"/>
+  <path d="M292 184 L310 184 L306 252" stroke="#55657a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M372 172 L404 172 L388 226 Q384 236 372 232 L360 228 Z" fill="url(#dark)"/>
+  <path d="M254 172 Q262 198 290 194" stroke="#47566a" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <rect x="228" y="128" width="72" height="8" rx="4" fill="url(#orange)"/>
+</svg>

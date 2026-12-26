@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320">
+<defs>
+  <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3f9"/><stop offset="1" stop-color="#8d9cb0"/></linearGradient>
+  <linearGradient id="blade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9fb0c4"/></linearGradient>
+  <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d4a5c"/><stop offset="1" stop-color="#1a212b"/></linearGradient>
+  <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6b81"/><stop offset="1" stop-color="#2a3441"/></linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98552"/><stop offset="1" stop-color="#7c4523"/></linearGradient>
+  <linearGradient id="olive" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a9a63"/><stop offset="1" stop-color="#4a5734"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd591"/><stop offset="1" stop-color="#d58a2c"/></linearGradient>
+  <linearGradient id="orange" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9d3c"/><stop offset="1" stop-color="#ffc978"/></linearGradient>
+</defs>
+<ellipse cx="320" cy="276" rx="238" ry="12" fill="#000" opacity="0.30"/>
+<g transform="rotate(-17 320 160)">
+    <rect x="86" y="126" width="196" height="26" rx="12" fill="url(#dark)"/>
+    <rect x="86" y="168" width="196" height="26" rx="12" fill="url(#dark)"/>
+    <rect x="118" y="134" width="126" height="10" rx="5" fill="#0d1218"/>
+    <rect x="118" y="176" width="126" height="10" rx="5" fill="#0d1218"/>
+    <circle cx="272" cy="139" r="10" fill="url(#orange)"/>
+    <circle cx="272" cy="181" r="10" fill="url(#orange)"/>
+    <circle cx="108" cy="139" r="6" fill="url(#mid)"/>
+    <circle cx="108" cy="181" r="6" fill="url(#mid)"/>
+    <path d="M282 144 L432 138 L526 160 L432 182 L282 176 Z" fill="url(#blade)"/>
+    <path d="M290 160 L508 160" stroke="#7d8ea3" stroke-width="4"/>
+    <path d="M300 149 L420 144" stroke="#8fa0b5" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

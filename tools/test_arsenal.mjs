@@ -49,7 +49,7 @@ const previews = await ev(async () => {
   }
   return out;
 });
-check('军械库 19 件武器芯片与预览图全部可用', previews.length === 19 && previews.every((p) => p.w > 0 && p.src === `./assets/ui/weapon_${p.id}.png`), `count=${previews.length} failed=${previews.filter((p) => !p.w).map((p) => p.id).join(',')}`);
+check('军械库 19 件武器芯片与预览图全部可用', previews.length === 19 && previews.every((p) => p.w > 0 && p.src === `./assets/ui/weapon_${p.id}.svg`), `count=${previews.length} failed=${previews.filter((p) => !p.w).map((p) => p.id).join(',')}`);
 const meleeInfo = await ev(() => {
   const b = window.__BH__;
   const out = {};

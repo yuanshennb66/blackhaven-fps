@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320">
+<defs>
+  <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3f9"/><stop offset="1" stop-color="#8d9cb0"/></linearGradient>
+  <linearGradient id="blade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9fb0c4"/></linearGradient>
+  <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d4a5c"/><stop offset="1" stop-color="#1a212b"/></linearGradient>
+  <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6b81"/><stop offset="1" stop-color="#2a3441"/></linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98552"/><stop offset="1" stop-color="#7c4523"/></linearGradient>
+  <linearGradient id="olive" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a9a63"/><stop offset="1" stop-color="#4a5734"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd591"/><stop offset="1" stop-color="#d58a2c"/></linearGradient>
+  <linearGradient id="orange" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9d3c"/><stop offset="1" stop-color="#ffc978"/></linearGradient>
+</defs>
+<ellipse cx="320" cy="276" rx="238" ry="12" fill="#000" opacity="0.30"/>
+<path d="M78 128 L198 128 M78 128 L78 192 L198 192 M198 150 L198 170" stroke="#55657a" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="66" y="118" width="16" height="84" rx="6" fill="url(#dark)"/>
+  <rect x="198" y="114" width="222" height="58" rx="11" fill="url(#mid)"/>
+  <rect x="248" y="100" width="132" height="16" rx="5" fill="url(#dark)"/>
+  <rect x="292" y="82" width="56" height="20" rx="6" fill="url(#dark)"/>
+  <rect x="438" y="112" width="152" height="48" rx="16" fill="url(#dark)"/>
+  <rect x="454" y="122" width="118" height="6" rx="3" fill="#55657a"/>
+  <rect x="454" y="136" width="118" height="6" rx="3" fill="#55657a"/>
+  <rect x="578" y="118" width="14" height="36" rx="5" fill="url(#mid)"/>
+  <rect x="290" y="170" width="36" height="104" rx="7" fill="url(#dark)"/>
+  <path d="M298 182 L318 182 L318 260" stroke="#55657a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M226 170 L266 170 L250 240 Q246 252 230 248 L216 242 Z" fill="url(#dark)"/>
+  <rect x="396" y="170" width="28" height="54" rx="9" fill="url(#dark)"/>
+  <path d="M268 172 Q276 200 304 194" stroke="#47566a" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <rect x="210" y="126" width="70" height="8" rx="4" fill="url(#orange)"/>
+</svg>

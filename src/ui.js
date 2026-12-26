@@ -408,7 +408,7 @@ export class UI {
       img.classList.add('swap');
       img.onload = () => img.classList.remove('swap');
       img.onerror = () => img.classList.remove('swap');
-      img.src = `./assets/ui/weapon_${id}.png`;
+      img.src = `./assets/ui/weapon_${id}.svg`;
       img.alt = w.name;
       setTimeout(() => img.classList.remove('swap'), 260);
     }

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320">
+<defs>
+  <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3f9"/><stop offset="1" stop-color="#8d9cb0"/></linearGradient>
+  <linearGradient id="blade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9fb0c4"/></linearGradient>
+  <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d4a5c"/><stop offset="1" stop-color="#1a212b"/></linearGradient>
+  <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6b81"/><stop offset="1" stop-color="#2a3441"/></linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98552"/><stop offset="1" stop-color="#7c4523"/></linearGradient>
+  <linearGradient id="olive" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a9a63"/><stop offset="1" stop-color="#4a5734"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd591"/><stop offset="1" stop-color="#d58a2c"/></linearGradient>
+  <linearGradient id="orange" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9d3c"/><stop offset="1" stop-color="#ffc978"/></linearGradient>
+</defs>
+<ellipse cx="320" cy="276" rx="238" ry="12" fill="#000" opacity="0.30"/>
+<g transform="rotate(-17 320 160)">
+    <rect x="112" y="148" width="160" height="24" rx="11" fill="url(#dark)"/>
+    <rect x="136" y="148" width="8" height="24" fill="#0d1218"/>
+    <rect x="158" y="148" width="8" height="24" fill="#0d1218"/>
+    <rect x="180" y="148" width="8" height="24" fill="#0d1218"/>
+    <rect x="202" y="148" width="8" height="24" fill="#0d1218"/>
+    <circle cx="112" cy="160" r="13" fill="none" stroke="url(#mid)" stroke-width="8"/>
+    <rect x="268" y="136" width="14" height="48" rx="5" fill="url(#orange)"/>
+    <path d="M282 144 L470 136 L578 160 L470 184 L282 176 Z" fill="url(#blade)"/>
+    <path d="M288 160 L556 160" stroke="#7d8ea3" stroke-width="4"/>
+    <path d="M296 148 L440 142" stroke="#8fa0b5" stroke-width="4" stroke-linecap="round"/>
+    <path d="M296 172 L440 178" stroke="#8fa0b5" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>
