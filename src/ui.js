@@ -894,20 +894,23 @@ export class UI {
     const p = game.player;
     const px = toX(p.pos.x);
     const py = toY(p.pos.z);
-    // 视野扇形
+    // 视野扇形：地图坐标中前方 = (-sin yaw, -cos yaw)（x 向右，y 向下），
+    // 朝向角 = atan2(fz, fx)，旋转到该角度后扇形以本地 +X 轴为中心
     const yaw = p.yaw;
     const cone = 0.6;
-    const fwdAng = Math.atan2(-Math.sin(yaw), -Math.cos(yaw)); // 地图坐标中的朝向角 (x右, y下)
+    const fwdX = -Math.sin(yaw);
+    const fwdZ = -Math.cos(yaw);
+    const fwdAng = Math.atan2(fwdZ, fwdX);
     ctx.save();
     ctx.translate(px, py);
-    ctx.rotate(fwdAng + Math.PI / 2);
+    ctx.rotate(fwdAng);
     const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, 70);
     grad.addColorStop(0, 'rgba(255, 200, 130, 0.32)');
     grad.addColorStop(1, 'rgba(255, 200, 130, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.arc(0, 0, 70, -Math.PI / 2 - cone, -Math.PI / 2 + cone);
+    ctx.arc(0, 0, 70, -cone, cone);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
