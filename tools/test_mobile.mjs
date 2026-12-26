@@ -107,8 +107,13 @@ async function newMobilePage(viewport) {
   // 切回主武器
   await tapSlot('primary', 52);
   await page.waitForFunction(() => { const v = window.__BH__.vm; return !v.isSwitching && v.currentId === 'rifle'; }, { timeout: 10000 });
-  r = await page.evaluate(() => ({ weapon: window.__BH__.game.weaponId, small: document.querySelector('#mobile-weapon-bar button[data-slot="secondary"] small')?.textContent }));
-  check('触屏武器栏切回主武器（副武器槽显示 P9）', r.weapon === 'rifle' && r.small === 'P9', JSON.stringify(r));
+  r = await page.evaluate(() => ({
+    weapon: window.__BH__.game.weaponId,
+    activeBtn: document.querySelector('#mobile-weapon-bar button.active')?.dataset.slot,
+    icons: document.querySelectorAll('#mobile-weapon-bar button svg.ticon').length,
+    text: Array.from(document.querySelectorAll('#mobile-weapon-bar button')).map((b) => b.textContent.trim()).join(''),
+  }));
+  check('触屏武器栏切回主武器（主武器槽高亮，三槽位均为图标无文字）', r.weapon === 'rifle' && r.activeBtn === 'primary' && r.icons === 3 && r.text === '', JSON.stringify(r));
   await page.waitForTimeout(200);
 
   // 瞄准按钮按住

@@ -384,11 +384,13 @@ body.scoped #crosshair { opacity: 0; }
 
 /* ===================== 触屏 UI ===================== */
 #look-zone, .joystick, .tbtn, #mobile-weapon-bar { display: none; }
+body.touch-mode #hud { touch-action: none; }
+/* 滑动视角区域铺满全屏（按钮/摇杆在上层拦截），开镜时另一只手在任意空白处都能划屏 */
 body.touch-mode #hud .touch-zone {
-  display: block; position: absolute; right: 0; top: 0; width: 58%; height: 100%; z-index: 1;
+  display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1;
   pointer-events: auto; touch-action: none;
 }
-body.touch-mode #hud .touch-zone.active { background: radial-gradient(circle at center, rgba(255, 255, 255, 0.025), transparent 70%); }
+body.touch-mode #hud .touch-zone.active { background: radial-gradient(circle at 72% 46%, rgba(255, 255, 255, 0.03), transparent 55%); }
 body.touch-mode .joystick {
   display: block; position: absolute; left: 24px; bottom: 24px; width: 132px; height: 132px; border-radius: 50%;
   background: radial-gradient(circle, rgba(16, 21, 28, 0.55) 0%, rgba(12, 16, 22, 0.35) 62%, rgba(255, 255, 255, 0.06) 100%);
@@ -420,6 +422,16 @@ body.touch-mode .tbtn-fire {
 }
 body.touch-mode .tbtn-ads { right: 114px; bottom: 28px; width: 64px; height: 64px; border-radius: 50%; font-size: 13px; }
 body.touch-mode .tbtn-ads.pressed { background: rgba(69, 214, 255, 0.35); border-color: rgba(120, 225, 255, 0.9); }
+/* 触屏按键图标（用对应物件简易图形代替文字） */
+.tbtn .ticon { width: 22px; height: 22px; display: block; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tbtn-fire .ticon { width: 34px; height: 34px; }
+.tbtn-ads .ticon { width: 26px; height: 26px; }
+.tbtn-jump .ticon, .tbtn-crouch .ticon { width: 24px; height: 24px; }
+.tbtn-inspect .ticon, .tbtn-knife .ticon { width: 22px; height: 22px; }
+.tbtn.mobile-top .ticon { width: 22px; height: 22px; }
+.joystick-knob .ticon { width: 26px; height: 26px; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.88; pointer-events: none; }
+#mobile-weapon-bar button .ticon { width: 26px; height: 20px; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#mobile-weapon-bar button small { display: none; }
 body.touch-mode .tbtn-round { border-radius: 50%; }
 body.touch-mode .tbtn-jump { right: 26px; bottom: 122px; width: 50px; height: 50px; font-size: 14px; }
 body.touch-mode .tbtn-crouch { right: 84px; bottom: 106px; width: 48px; height: 48px; font-size: 14px; }

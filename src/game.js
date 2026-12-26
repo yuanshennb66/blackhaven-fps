@@ -1456,7 +1456,8 @@ export class Game {
       const adsK = smoothstep(this.vm.adsT);
       const cw = this.currentWeapon;
       const adsZoom = cw && cw.scope ? clamp(cw.adsFov / 60, 0.25, 0.6) : 0.62;
-      const zoom = lerp(1, adsZoom, adsK);
+      // 触屏开镜时保留较高划屏灵敏度（按住瞄准的同时另一只手可顺畅划屏瞄准）
+      const zoom = isTouch ? lerp(1, cw && cw.scope ? 0.62 : 0.85, adsK) : lerp(1, adsZoom, adsK);
       p.yaw -= look.dx * baseSens * zoom;
       p.pitch -= look.dy * baseSens * zoom;
       p.pitch = clamp(p.pitch, -1.42, 1.42);

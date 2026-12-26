@@ -1,0 +1,157 @@
+// 回归测试：开镜时另一只手可在屏幕任意空白处划屏瞄准 + 触屏按键全部改为对应物件简易图标（无文字）
+import { chromium } from 'playwright-core';
+
+const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const URL = process.env.BH_URL || 'http://127.0.0.1:8080/';
+const ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+const results = [];
+const check = (name, ok, extra = '') => {
+  results.push({ name, ok });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
+};
+
+const initProbe = () => {
+  window.__FS_CALLS = [];
+  const el = document.documentElement;
+  let active = false;
+  try { Object.defineProperty(document, 'fullscreenElement', { get: () => (active ? el : null), configurable: true }); } catch (e) { /* ignore */ }
+  try {
+    const fsFn = function (opts) { window.__FS_CALLS.push({ type: 'fullscreen', opts: opts || null }); active = true; return Promise.resolve(); };
+    Element.prototype.requestFullscreen = fsFn;
+    Element.prototype.webkitRequestFullscreen = fsFn;
+  } catch (e) { /* ignore */ }
+  const lockFn = function (o) { window.__FS_CALLS.push({ type: 'lock', o }); return Promise.resolve(); };
+  try {
+    if (screen.orientation && typeof screen.orientation.lock === 'function') Object.defineProperty(screen.orientation, 'lock', { value: lockFn, configurable: true });
+    else Object.defineProperty(screen, 'orientation', { value: { lock: lockFn, unlock: () => {} }, configurable: true });
+  } catch (e) { /* ignore */ }
+};
+
+const browser = await chromium.launch({ executablePath: EDGE, headless: true, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--no-sandbox', '--mute-audio'] });
+const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: ANDROID_UA });
+const page = await ctx.newPage();
+const errs = [];
+page.on('pageerror', (e) => errs.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 160)); });
+await page.addInitScript(initProbe);
+await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+await page.waitForFunction(() => window.__BH__ && window.__BH__.state === 'menu', null, { timeout: 30000 });
+await page.waitForTimeout(500);
+await page.locator('#mode-cards .mode-card[data-mode="duel"]').tap();
+await page.waitForTimeout(150);
+await page.locator('#btn-deploy').tap();
+await page.waitForFunction(() => window.__BH__.state === 'playing' && window.__BH__.game.modeId === 'duel', null, { timeout: 15000 });
+await page.waitForTimeout(700);
+
+// ================= 1. 图标替换检查 =================
+const icons = await page.evaluate(() => {
+  const ids = ['btn-fire', 'btn-ads', 'btn-jump', 'btn-crouch', 'btn-reload', 'btn-inspect', 'btn-knife', 'btn-throw', 'btn-shop', 'btn-score', 'btn-pause'];
+  const items = ids.map((id) => {
+    const el = document.getElementById(id);
+    const svg = el.querySelector('svg.ticon');
+    const r = svg ? svg.getBoundingClientRect() : null;
+    return { id, hasSvg: !!svg, text: (el.textContent || '').trim(), w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0, aria: el.getAttribute('aria-label') || '' };
+  });
+  const bar = Array.from(document.querySelectorAll('#mobile-weapon-bar button')).map((b) => {
+    const svg = b.querySelector('svg.ticon'); const r = svg ? svg.getBoundingClientRect() : null;
+    return { slot: b.dataset.slot, hasSvg: !!svg, text: (b.textContent || '').trim(), w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0, aria: b.getAttribute('aria-label') || '' };
+  });
+  const knob = document.getElementById('joystick-knob');
+  const ksvg = knob.querySelector('svg.ticon'); const kr = ksvg ? ksvg.getBoundingClientRect() : null;
+  const knobInfo = { hasSvg: !!ksvg, text: (knob.textContent || '').trim(), w: kr ? Math.round(kr.width) : 0, h: kr ? Math.round(kr.height) : 0 };
+  return { items, bar, knob: knobInfo };
+});
+const allIconsOk = icons.items.every((i) => i.hasSvg && i.text === '' && i.w >= 18 && i.h >= 18 && i.aria) &&
+  icons.bar.length === 3 && icons.bar.every((b) => b.hasSvg && b.text === '' && b.w >= 20 && b.h >= 14 && b.aria) &&
+  icons.knob.hasSvg && icons.knob.text === '' && icons.knob.w >= 18;
+check('触屏 11 个操作键全部改为 SVG 物件图标且无任何文字（保留 aria-label）', icons.items.every((i) => i.hasSvg && i.text === '' && i.w >= 18) && icons.items.every((i) => i.aria), JSON.stringify(icons.items.map((i) => `${i.id}:${i.w}x${i.h}:${i.text || '∅'}`)));
+check('武器栏 3 个槽位改为步枪 / 手枪 / 匕首简易图标（无文字）', icons.bar.every((b) => b.hasSvg && b.text === '' && b.w >= 20) && icons.bar.map((b) => b.slot).join(',') === 'primary,secondary,melee', JSON.stringify(icons.bar));
+check('移动摇杆中心改为四向箭头图标（无文字）', icons.knob.hasSvg && icons.knob.text === '' && icons.knob.w >= 18, JSON.stringify(icons.knob));
+await page.screenshot({ path: 'tools/shots/160_mobile_icons.png' });
+
+// ================= 2. 开镜时划屏（全屏视角区 + 多点触控） =================
+const adsSwipe = await page.evaluate(async () => {
+  const b = window.__BH__; const g = b.game; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const lookZone = document.getElementById('look-zone');
+  const lr = lookZone.getBoundingClientRect();
+  const leftHit = document.elementFromPoint(40, 120);
+  const adsBtn = document.getElementById('btn-ads');
+  const ar = adsBtn.getBoundingClientRect();
+  const ev = (el, type, id, x, y, extra = {}) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: id === 11, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1, ...extra }));
+  g.debugGod = true;
+  g.player.yaw = 0; g.player.pitch = 0;
+  // 手指 1：按住瞄准键（开镜）
+  ev(adsBtn, 'pointerdown', 11, ar.left + ar.width / 2, ar.top + ar.height / 2);
+  await wait(320);
+  const adsBefore = { adsDown: b.input.adsDown, adsT: +b.vm.adsT.toFixed(2), fov: +b.camera.fov.toFixed(1), yaw0: +g.player.yaw.toFixed(3) };
+  // 手指 2：在屏幕左侧空白处（原 58% 视角区之外）滑动
+  ev(lookZone, 'pointerdown', 12, 40, 120);
+  for (let i = 1; i <= 6; i++) { ev(lookZone, 'pointermove', 12, 40 + i * 20, 120 - i * 4); await wait(16); }
+  ev(lookZone, 'pointerup', 12, 160, 96);
+  await wait(120);
+  const adsAfter = {
+    adsDown: b.input.adsDown, adsT: +b.vm.adsT.toFixed(2), fov: +b.camera.fov.toFixed(1), yaw1: +g.player.yaw.toFixed(3),
+    deltaYaw: +(g.player.yaw - adsBefore.yaw0).toFixed(3), deltaPitch: +(g.player.pitch - 0).toFixed(3),
+  };
+  // 松开瞄准
+  ev(adsBtn, 'pointerup', 11, ar.left + ar.width / 2, ar.top + ar.height / 2);
+  await wait(250);
+  return {
+    lookRect: [Math.round(lr.left), Math.round(lr.top), Math.round(lr.width), Math.round(lr.height)], vw: innerWidth, vh: innerHeight,
+    leftHitId: leftHit ? (leftHit.id || leftHit.className) : null,
+    adsBefore, adsAfter, adsReleased: b.input.adsDown,
+  };
+});
+check('视角滑动区铺满全屏（左侧空白区域也能接收划屏手势）', adsSwipe.lookRect[2] === adsSwipe.vw && adsSwipe.lookRect[3] === adsSwipe.vh && String(adsSwipe.leftHitId).includes('look-zone'), JSON.stringify({ rect: adsSwipe.lookRect, vw: adsSwipe.vw, vh: adsSwipe.vh, hit: adsSwipe.leftHitId }));
+check('按住瞄准开镜时，另一只手指在屏幕左侧滑动可正常转动视角（步枪）', adsSwipe.adsBefore.adsDown && adsSwipe.adsBefore.adsT > 0.7 && adsSwipe.adsAfter.adsDown && adsSwipe.adsAfter.adsT > 0.7 && Math.abs(adsSwipe.adsAfter.deltaYaw) > 0.25 && Math.abs(adsSwipe.adsAfter.deltaPitch) > 0.02, JSON.stringify({ before: adsSwipe.adsBefore, after: adsSwipe.adsAfter }));
+check('开镜划屏后松开瞄准键：正常退出开镜', adsSwipe.adsReleased === false, `adsDown=${adsSwipe.adsReleased}`);
+
+// ================= 3. AWP 狙击镜开镜时划屏（触屏灵敏度不再被压到几乎转不动） =================
+const awpSwipe = await page.evaluate(async () => {
+  const b = window.__BH__; const g = b.game; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const lookZone = document.getElementById('look-zone');
+  const adsBtn = document.getElementById('btn-ads'); const ar = adsBtn.getBoundingClientRect();
+  const ev = (el, type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: id === 21, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1 }));
+  g.debugGod = true;
+  g.openShop(); await wait(120);
+  const bought = g.buyItem('weapon', 'awp');
+  g.closeShop(); await wait(300);
+  g.player.yaw = 0; g.player.pitch = 0;
+  ev(adsBtn, 'pointerdown', 21, ar.left + ar.width / 2, ar.top + ar.height / 2);
+  await wait(380);
+  const before = { weapon: g.weaponId, scoped: !!g.scoped, bodyScoped: document.body.classList.contains('scoped'), adsT: +g.vm.adsT.toFixed(2), fov: +b.camera.fov.toFixed(1), yaw0: +g.player.yaw.toFixed(3) };
+  const hitAtCenter = document.elementFromPoint(422, 195);
+  ev(lookZone, 'pointerdown', 22, 60, 140);
+  for (let i = 1; i <= 6; i++) { ev(lookZone, 'pointermove', 22, 60 + i * 20, 140 - i * 3); await wait(16); }
+  ev(lookZone, 'pointerup', 22, 180, 122);
+  await wait(120);
+  const after = { scoped: !!g.scoped, adsDown: b.input.adsDown, yaw1: +g.player.yaw.toFixed(3), deltaYaw: +(g.player.yaw - before.yaw0).toFixed(3) };
+  ev(adsBtn, 'pointerup', 21, ar.left + ar.width / 2, ar.top + ar.height / 2);
+  await wait(200);
+  return { bought: !!bought, before, after, hitAtCenter: hitAtCenter ? (hitAtCenter.id || hitAtCenter.className) : null };
+});
+check('AWP 狙击镜开镜期间：另一只手划屏可顺畅转动视角（灵敏度 62%，不再被压到 25% 几乎转不动）', awpSwipe.bought && awpSwipe.before.weapon === 'awp' && awpSwipe.before.scoped && awpSwipe.after.scoped && Math.abs(awpSwipe.after.deltaYaw) > 0.24 && Math.abs(awpSwipe.after.deltaYaw) < 0.55, JSON.stringify({ before: awpSwipe.before, after: awpSwipe.after }));
+
+// ================= 4. 触屏按键功能仍正常（开火图标按钮可开火） =================
+const fireOk = await page.evaluate(async () => {
+  const b = window.__BH__; const g = b.game; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  g.loadout = { primary: 'rifle', secondary: 'pistol', melee: 'knife' };
+  g._resetAmmo(); g.vm.equip('rifle', { instant: true }); g.weaponId = 'rifle';
+  g.debugGod = true; await wait(200);
+  const btn = document.getElementById('btn-fire'); const r = btn.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const before = g.ammo.rifle.mag;
+  btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 31, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: 1 }));
+  await wait(180);
+  btn.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 31, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: 0 }));
+  await wait(150);
+  return { before, after: g.ammo.rifle.mag, fired: g.playerEntity.shots > 0 };
+});
+check('图标化后的「开火」按钮触屏仍可正常开火', fireOk.after < fireOk.before, JSON.stringify(fireOk));
+
+check('全程无控制台错误 / 页面异常', errs.length === 0, errs.slice(0, 2).join(' | '));
+
+await browser.close();
+const passed = results.filter((r) => r.ok).length;
+console.log(`\n===== ADS TOUCH + ICONS RESULT ${passed}/${results.length} =====`);
+if (passed !== results.length) process.exitCode = 1;
