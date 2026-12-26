@@ -407,6 +407,8 @@ export const DEFAULT_SETTINGS = {
   showFps: true,
   keybinds: { ...DEFAULT_KEYBINDS },
   loadout: { ...DEFAULT_LOADOUT },
+  // 触屏按键自定义布局：{ [控件id]: { x, y, s } }，x/y 为视口宽高比例，s 为缩放
+  touchLayout: {},
 };
 
 export const TRAINING_TARGETS = [

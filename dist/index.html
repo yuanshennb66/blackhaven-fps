@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#0c0f14" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0e13'/%3E%3Cpath d='M6 25V15h5v10zm7 0V7h6v18zm8 0V11h5v14z' fill='%23ff9d3c'/%3E%3C/svg%3E" />
   <title>黑港行动 BLACKHAVEN · 战术射击</title>
-  <script type="module" crossorigin src="./assets/index-B6AQ2Afq.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-AeW713sK.css">
+  <script type="module" crossorigin src="./assets/index-z4I00I-j.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-xJjhu-1E.css">
 </head>
 <body>
   <div id="app">
@@ -287,6 +287,7 @@
         <div class="pause-actions">
           <button type="button" class="btn-primary" data-action="resume">继续战斗 <small>ESC / 点击继续</small></button>
           <button type="button" class="btn-ghost" data-action="restart">重新部署本局</button>
+          <button type="button" class="btn-ghost touch-only" data-action="touchlayout" id="btn-pause-touchlayout">按键布局调整 <small>拖动屏幕按钮</small></button>
           <button type="button" class="btn-ghost" data-action="settings">设置</button>
           <button type="button" class="btn-ghost hidden" data-action="resettraining" id="btn-reset-training">重置训练成绩并继续</button>
           <button type="button" class="btn-ghost hidden" data-action="endtraining" id="btn-end-training">结束训练并查看报告</button>
@@ -438,6 +439,21 @@
         <div class="loading-bar"><i id="loading-bar-fill"></i></div>
         <div class="loading-status" id="loading-status">正在加载武器模型与场景…</div>
         <div class="loading-tip">提示：爆头会造成更高伤害并触发震屏；中央平台与集装箱堆场是绝佳伏击位。</div>
+      </div>
+    </div>
+
+    <!-- ===================== 触控按键布局调整 ===================== -->
+    <div id="touch-layout-editor" class="hidden">
+      <div class="tle-top">
+        <div class="tle-title"><b>按键布局调整</b><span>拖动按钮移动位置 · 点选后可放大/缩小 · 保存后生效</span></div>
+        <div class="tle-selected">
+          <span id="tle-selected-name">未选中</span>
+          <button type="button" id="tle-size-down">− 缩小</button>
+          <button type="button" id="tle-size-up">放大 +</button>
+          <button type="button" id="tle-reset">恢复默认</button>
+          <button type="button" id="tle-save">保存布局</button>
+          <button type="button" id="tle-cancel">取消</button>
+        </div>
       </div>
     </div>
 

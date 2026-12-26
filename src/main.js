@@ -289,6 +289,7 @@ async function boot() {
   };
 
   const resumeGame = () => {
+    if (ui.layoutEditing) return;
     audio.init();
     ui.closeAllModals();
     if (game.resume()) {
@@ -337,6 +338,22 @@ async function boot() {
       if (settings.touchMode === 'auto') applyTouch();
     }
   };
+  // 游戏内触屏按键布局调整：暂停菜单或主菜单进入（拖动屏幕按钮）
+  callbacks.onOpenTouchLayout = () => {
+    if (!input.touchMode) return;
+    if (game.state === 'paused') {
+      ui.enterTouchLayoutEdit('pause');
+    } else if (game.state === 'menu' || game.state === 'ended') {
+      // 从大厅进入时顺便尝试全屏横屏，避免竖屏下调整布局
+      enterMobileLandscape();
+      ui.enterTouchLayoutEdit('menu');
+    }
+  };
+  callbacks.onTouchLayoutChange = (layout) => {
+    settings.touchLayout = layout;
+    ui.settings.touchLayout = layout;
+    saveSettings(settings);
+  };
   callbacks.onSettingsChange = (newSettings) => {
     const prevTouch = settings.touchMode;
     const prevQuality = settings.quality;
@@ -358,6 +375,10 @@ async function boot() {
   callbacks.onModeChange = () => {};
 
   input.onEscape = () => {
+    if (ui.layoutEditing) {
+      ui.cancelTouchLayoutEdit();
+      return;
+    }
     if (game.state === 'shop') {
       game.closeShop();
       return;
@@ -396,6 +417,7 @@ async function boot() {
     camera.updateProjectionMatrix();
     vm.resize(w / h);
     renderer.setSize(w, h);
+    ui.applyTouchLayout();
   });
 
   applySettings();

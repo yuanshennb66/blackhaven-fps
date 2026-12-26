@@ -8,6 +8,25 @@ import { clamp, formatTime, formatNum, formatKey } from './utils.js';
 const $ = (id) => document.getElementById(id);
 const pad2 = (n) => String(n).padStart(2, '0');
 
+// 可自定义位置的触屏控件清单（游戏内「按键布局调整」）
+const TOUCH_CONTROLS = [
+  { id: 'joystick', label: '移动摇杆', sel: '#joystick' },
+  { id: 'fire', label: '开火', sel: '#btn-fire' },
+  { id: 'ads', label: '瞄准', sel: '#btn-ads' },
+  { id: 'jump', label: '跳跃', sel: '#btn-jump' },
+  { id: 'crouch', label: '下蹲 / 滑铲', sel: '#btn-crouch' },
+  { id: 'reload', label: '换弹', sel: '#btn-reload' },
+  { id: 'inspect', label: '检视', sel: '#btn-inspect' },
+  { id: 'knife', label: '切刀', sel: '#btn-knife' },
+  { id: 'throw', label: '投掷', sel: '#btn-throw' },
+  { id: 'shop', label: '商店', sel: '#btn-shop' },
+  { id: 'score', label: '战绩', sel: '#btn-score' },
+  { id: 'pause', label: '暂停', sel: '#btn-pause' },
+  { id: 'weapons', label: '武器栏', sel: '#mobile-weapon-bar' },
+];
+const TOUCH_LAYOUT_MIN_SCALE = 0.7;
+const TOUCH_LAYOUT_MAX_SCALE = 1.4;
+
 export class UI {
   constructor(audio, callbacks = {}) {
     this.audio = audio;
@@ -31,6 +50,15 @@ export class UI {
     this._scopeSig = '';
     this.respawnAttack = false;
     this.game = null;
+    // 触屏按键布局编辑状态
+    this.layoutEditing = false;
+    this._layoutFrom = null;
+    this._editLayout = {};
+    this._drag = null;
+    this._selectedControl = null;
+    this._onLayoutPointerDown = this._onLayoutPointerDown.bind(this);
+    this._onLayoutPointerMove = this._onLayoutPointerMove.bind(this);
+    this._onLayoutPointerUp = this._onLayoutPointerUp.bind(this);
     this._bind();
     this.setSettings(this.settings);
     this.selectMode('ffa', false);
@@ -90,11 +118,18 @@ export class UI {
       this.audio?.playUi();
       this.openModal('settings');
     });
-    // 主菜单直达键位调整：打开设置并滚动到键位区域
+    // 主菜单「键位调整」：触屏模式下进入游戏内按键布局调整，键鼠模式打开键位绑定设置
     $('btn-open-keybinds')?.addEventListener('click', () => {
       this.audio?.playUi();
-      this.openKeybinds();
+      if (this.touchMode) this.callbacks.onOpenTouchLayout?.();
+      else this.openKeybinds();
     });
+    // 触控按键布局编辑器按钮
+    $('tle-reset')?.addEventListener('click', () => { this.audio?.playUi(); this.resetTouchLayoutEdit(); });
+    $('tle-save')?.addEventListener('click', () => { this.audio?.playUi(); this.saveTouchLayoutEdit(); });
+    $('tle-cancel')?.addEventListener('click', () => { this.audio?.playUi(); this.cancelTouchLayoutEdit(); });
+    $('tle-size-down')?.addEventListener('click', () => { this.audio?.playUi(); this.adjustSelectedSize(-0.1); });
+    $('tle-size-up')?.addEventListener('click', () => { this.audio?.playUi(); this.adjustSelectedSize(0.1); });
     $('btn-open-controls')?.addEventListener('click', () => {
       this.audio?.playUi();
       this.openModal('controls');
@@ -120,6 +155,7 @@ export class UI {
         else if (a === 'restart') this.callbacks.onRestart?.();
         else if (a === 'menu') this.callbacks.onToMenu?.();
         else if (a === 'settings') this.openModal('settings');
+        else if (a === 'touchlayout') this.callbacks.onOpenTouchLayout?.();
         else if (a === 'resettraining') this.callbacks.onResetTraining?.();
         else if (a === 'endtraining') this.callbacks.onEndTraining?.();
       });
@@ -171,6 +207,7 @@ export class UI {
     this.settings = { ...this.settings, ...incoming };
     if (!this.settings.keybinds) this.settings.keybinds = { ...DEFAULT_KEYBINDS };
     if (!this.settings.loadout) this.settings.loadout = { ...DEFAULT_LOADOUT };
+    if (!this.settings.touchLayout || typeof this.settings.touchLayout !== 'object') this.settings.touchLayout = {};
     for (const slot of LOADOUT_SLOT_ORDER) {
       if (!this.previewBySlot[slot]) this.previewBySlot[slot] = this.settings.loadout[slot];
     }
@@ -189,6 +226,7 @@ export class UI {
     txt('set-volume-val', `${Math.round(this.settings.volume * 100)}%`);
     this.refreshKeyHints();
     this.renderKeybinds();
+    if (!this.layoutEditing) this.applyTouchLayout();
   }
 
   // ================= 键位调整 =================
@@ -566,6 +604,7 @@ export class UI {
     $('hud')?.classList.remove('hidden');
     this.scoreSig = '';
     this.lastHud = {};
+    this.applyTouchLayout();
   }
 
   hideHUD() {
@@ -1423,8 +1462,216 @@ export class UI {
       </div>`).join('')}`;
   }
 
+  // ================= 触屏按键布局调整（游戏内拖动按钮） =================
+  // 应用自定义布局：x/y 为视口宽高比例（适配横竖屏），s 为缩放（0.7~1.4）
+  applyTouchLayout(layout = this.settings.touchLayout || {}) {
+    const map = layout || {};
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    for (const def of TOUCH_CONTROLS) {
+      const el = document.querySelector(def.sel);
+      if (!el) continue;
+      const entry = map[def.id];
+      if (entry && Number.isFinite(entry.x) && Number.isFinite(entry.y)) {
+        const s = clamp(Number(entry.s) || 1, TOUCH_LAYOUT_MIN_SCALE, TOUCH_LAYOUT_MAX_SCALE);
+        el.style.transformOrigin = 'left top';
+        const w = el.offsetWidth * s;
+        const h = el.offsetHeight * s;
+        const left = clamp(entry.x * vw, 0, Math.max(0, vw - w));
+        const top = clamp(entry.y * vh, 0, Math.max(0, vh - h));
+        el.style.left = `${Math.round(left)}px`;
+        el.style.top = `${Math.round(top)}px`;
+        el.style.right = 'auto';
+        el.style.bottom = 'auto';
+        el.style.transform = 'none';
+        el.style.scale = s === 1 ? '' : String(s);
+      } else {
+        el.style.left = '';
+        el.style.top = '';
+        el.style.right = '';
+        el.style.bottom = '';
+        el.style.transform = '';
+        el.style.scale = '';
+        el.style.transformOrigin = '';
+      }
+    }
+  }
+
+  _setControlPx(el, id, left, top, s) {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const scale = clamp(Number(s) || 1, TOUCH_LAYOUT_MIN_SCALE, TOUCH_LAYOUT_MAX_SCALE);
+    el.style.transformOrigin = 'left top';
+    el.style.scale = scale === 1 ? '' : String(scale);
+    const w = el.offsetWidth * scale;
+    const h = el.offsetHeight * scale;
+    const x = clamp(left, 0, Math.max(0, vw - w));
+    const y = clamp(top, 0, Math.max(0, vh - h));
+    el.style.left = `${Math.round(x)}px`;
+    el.style.top = `${Math.round(y)}px`;
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+    el.style.transform = 'none';
+    this._editLayout[id] = { x: +(x / vw).toFixed(4), y: +(y / vh).toFixed(4), s: +scale.toFixed(2) };
+    return { x, y, s: scale };
+  }
+
+  enterTouchLayoutEdit(from = 'menu') {
+    if (this.layoutEditing) return;
+    this.layoutEditing = true;
+    this._layoutFrom = from;
+    this._selectedControl = null;
+    this._selectedDef = null;
+    this._drag = null;
+    this._editLayout = JSON.parse(JSON.stringify(this.settings.touchLayout || {}));
+    document.body.classList.add('layout-editing');
+    $('touch-layout-editor')?.classList.remove('hidden');
+    if (from === 'menu') {
+      $('menu')?.classList.add('hidden');
+      $('pause')?.classList.add('hidden');
+      $('results')?.classList.add('hidden');
+      $('hud')?.classList.remove('hidden');
+    } else if (from === 'pause') {
+      $('pause')?.classList.add('hidden');
+    }
+    for (const def of TOUCH_CONTROLS) {
+      const el = document.querySelector(def.sel);
+      if (el) {
+        el.classList.add('layout-control');
+        el.dataset.layoutId = def.id;
+      }
+    }
+    this.applyTouchLayout(this._editLayout);
+    $('hud')?.addEventListener('pointerdown', this._onLayoutPointerDown, true);
+    window.addEventListener('pointermove', this._onLayoutPointerMove, true);
+    window.addEventListener('pointerup', this._onLayoutPointerUp, true);
+    window.addEventListener('pointercancel', this._onLayoutPointerUp, true);
+    this._updateLayoutToolbar();
+  }
+
+  _onLayoutPointerDown(e) {
+    if (!this.layoutEditing) return;
+    const el = e.target?.closest?.('.layout-control');
+    if (!el) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const id = el.dataset.layoutId;
+    const def = TOUCH_CONTROLS.find((c) => c.id === id);
+    if (!def) return;
+    this._selectControl(el, def);
+    const rect = el.getBoundingClientRect();
+    const cur = this._editLayout[id];
+    const s = clamp(Number(cur?.s) || 1, TOUCH_LAYOUT_MIN_SCALE, TOUCH_LAYOUT_MAX_SCALE);
+    const base = this._setControlPx(el, id, rect.left, rect.top, s);
+    this._drag = { el, def, id, pointerId: e.pointerId, offsetX: e.clientX - base.x, offsetY: e.clientY - base.y };
+  }
+
+  _onLayoutPointerMove(e) {
+    const d = this._drag;
+    if (!this.layoutEditing || !d || e.pointerId !== d.pointerId) return;
+    e.preventDefault();
+    const cur = this._editLayout[d.id];
+    const s = clamp(Number(cur?.s) || 1, TOUCH_LAYOUT_MIN_SCALE, TOUCH_LAYOUT_MAX_SCALE);
+    this._setControlPx(d.el, d.id, e.clientX - d.offsetX, e.clientY - d.offsetY, s);
+  }
+
+  _onLayoutPointerUp(e) {
+    if (!this._drag || e.pointerId !== this._drag.pointerId) return;
+    this._drag = null;
+    this._updateLayoutToolbar();
+  }
+
+  _selectControl(el, def) {
+    if (this._selectedControl && this._selectedControl !== el) this._selectedControl.classList.remove('selected-control');
+    this._selectedControl = el;
+    this._selectedDef = def;
+    el.classList.add('selected-control');
+    this._updateLayoutToolbar();
+  }
+
+  _updateLayoutToolbar() {
+    const nameEl = $('tle-selected-name');
+    const down = $('tle-size-down');
+    const up = $('tle-size-up');
+    const def = this._selectedDef && this._selectedControl ? this._selectedDef : null;
+    const s = def ? clamp(Number(this._editLayout[def.id]?.s) || 1, TOUCH_LAYOUT_MIN_SCALE, TOUCH_LAYOUT_MAX_SCALE) : 1;
+    if (nameEl) nameEl.textContent = def ? `${def.label} · ${Math.round(s * 100)}%` : '未选中（点按钮）';
+    if (down) down.disabled = !def || s <= TOUCH_LAYOUT_MIN_SCALE + 0.001;
+    if (up) up.disabled = !def || s >= TOUCH_LAYOUT_MAX_SCALE - 0.001;
+  }
+
+  adjustSelectedSize(delta) {
+    const el = this._selectedControl;
+    const def = this._selectedDef;
+    if (!this.layoutEditing || !el || !def) return;
+    const cur = this._editLayout[def.id];
+    const s0 = clamp(Number(cur?.s) || 1, TOUCH_LAYOUT_MIN_SCALE, TOUCH_LAYOUT_MAX_SCALE);
+    const s = clamp(Math.round((s0 + delta) * 10) / 10, TOUCH_LAYOUT_MIN_SCALE, TOUCH_LAYOUT_MAX_SCALE);
+    if (Math.abs(s - s0) < 0.001) return;
+    const rect = el.getBoundingClientRect();
+    this._setControlPx(el, def.id, rect.left, rect.top, s);
+    this._updateLayoutToolbar();
+  }
+
+  resetTouchLayoutEdit() {
+    if (!this.layoutEditing) return;
+    this._editLayout = {};
+    this._drag = null;
+    this.applyTouchLayout({});
+    if (this._selectedControl) this._selectedControl.classList.remove('selected-control');
+    this._selectedControl = null;
+    this._selectedDef = null;
+    this._updateLayoutToolbar();
+  }
+
+  saveTouchLayoutEdit() {
+    if (!this.layoutEditing) return;
+    const layout = {};
+    for (const [id, e] of Object.entries(this._editLayout)) {
+      if (e && Number.isFinite(e.x) && Number.isFinite(e.y)) layout[id] = { x: e.x, y: e.y, s: e.s || 1 };
+    }
+    this.settings.touchLayout = layout;
+    this.callbacks.onTouchLayoutChange?.(layout);
+    this._finishTouchLayoutEdit(layout);
+  }
+
+  cancelTouchLayoutEdit() {
+    if (!this.layoutEditing) return;
+    this._finishTouchLayoutEdit(this.settings.touchLayout || {});
+  }
+
+  _finishTouchLayoutEdit(layout) {
+    this.layoutEditing = false;
+    this._drag = null;
+    if (this._selectedControl) this._selectedControl.classList.remove('selected-control');
+    this._selectedControl = null;
+    this._selectedDef = null;
+    document.body.classList.remove('layout-editing');
+    $('touch-layout-editor')?.classList.add('hidden');
+    $('hud')?.removeEventListener('pointerdown', this._onLayoutPointerDown, true);
+    window.removeEventListener('pointermove', this._onLayoutPointerMove, true);
+    window.removeEventListener('pointerup', this._onLayoutPointerUp, true);
+    window.removeEventListener('pointercancel', this._onLayoutPointerUp, true);
+    for (const def of TOUCH_CONTROLS) {
+      const el = document.querySelector(def.sel);
+      if (el) el.classList.remove('layout-control', 'selected-control');
+    }
+    this.applyTouchLayout(layout);
+    if (this._layoutFrom === 'menu') {
+      this.showMenu();
+    } else if (this._layoutFrom === 'pause') {
+      if (this.game) this.showPause(this.game.mode);
+    }
+    this._layoutFrom = null;
+  }
+
   setTouchMode(on) {
     this.touchMode = on;
     document.body.classList.toggle('touch-mode', on);
+    const kbBtn = $('btn-open-keybinds');
+    if (kbBtn) kbBtn.textContent = on ? '按键布局' : '键位调整';
+    if (this.layoutEditing && !on) this._finishTouchLayoutEdit(this.settings.touchLayout || {});
+    this.applyTouchLayout();
   }
 }

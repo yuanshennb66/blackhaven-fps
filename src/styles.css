@@ -1077,6 +1077,49 @@ body.touch-mode *, body.touch-mode *::before, body.touch-mode *::after {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+/* ===================== 触控按键布局调整 ===================== */
+body:not(.touch-mode) .touch-only { display: none !important; }
+#touch-layout-editor { position: absolute; inset: 0; z-index: 95; pointer-events: none; }
+#touch-layout-editor.hidden { display: none; }
+#touch-layout-editor .tle-top {
+  position: absolute; top: 0; left: 0; max-width: calc(100vw - 210px); display: flex; flex-wrap: wrap; align-items: center;
+  gap: 4px 10px; padding: 5px 8px; background: rgba(8, 11, 16, 0.94); border-bottom: 2px solid rgba(255, 178, 74, 0.6);
+  border-right: 1px solid rgba(255, 178, 74, 0.35); border-radius: 0 0 3px 0; pointer-events: auto; z-index: 96;
+  font-family: var(--font-head);
+}
+.tle-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; }
+.tle-title b { font-size: 12px; color: #ffb24a; letter-spacing: 1px; }
+.tle-title span { font-size: 9px; color: var(--muted); }
+.tle-selected { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+#tle-selected-name { font-family: var(--font-head); font-size: 10px; color: #45d6ff; min-width: 70px; white-space: nowrap; }
+.tle-selected button {
+  padding: 4px 7px; font-family: var(--font-head); font-size: 10px; font-weight: 800; letter-spacing: 0.4px;
+  color: #e8eef6; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.24); border-radius: 2px;
+  cursor: pointer; touch-action: manipulation;
+}
+.tle-selected button:disabled { opacity: 0.35; }
+.tle-selected button:active { background: rgba(255, 255, 255, 0.2); }
+#tle-save { background: var(--accent) !important; color: #17110a !important; border-color: var(--accent-2) !important; }
+#tle-cancel { border-color: rgba(255, 120, 110, 0.55) !important; color: #ffb3ac !important; }
+.tle-hint {
+  position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); max-width: 96vw; padding: 3px 10px;
+  background: rgba(8, 11, 16, 0.86); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 2px;
+  font-family: var(--font-head); font-size: 9px; color: var(--muted); letter-spacing: 0.4px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; pointer-events: none; z-index: 96;
+}
+/* 编辑状态：隐藏普通 HUD 信息，仅保留可拖动的触控控件并加亮描边 */
+body.layout-editing #hud { background: rgba(5, 8, 12, 0.72); }
+body.layout-editing #hud > *:not(.touch-zone):not(.joystick):not(.tbtn):not(#mobile-weapon-bar) { display: none !important; }
+body.layout-editing #look-zone { pointer-events: none !important; }
+body.layout-editing .joystick, body.layout-editing .tbtn, body.layout-editing #mobile-weapon-bar {
+  outline: 2px dashed rgba(255, 178, 74, 0.85); outline-offset: 3px; cursor: grab; touch-action: none;
+  opacity: 0.97; transition: none !important;
+}
+body.layout-editing .tbtn.pressed { transform: none !important; background: rgba(11, 15, 21, 0.58); }
+body.layout-editing .selected-control {
+  outline: 2px solid #45d6ff !important; box-shadow: 0 0 0 4px rgba(69, 214, 255, 0.22), 0 0 20px rgba(69, 214, 255, 0.45) !important;
+}
+body.layout-editing #mobile-weapon-bar button { pointer-events: none; }
 /* 超矮横屏（如 568×320）：隐藏小地图与次要信息行，优先保证生命条与操作键不重叠 */
 @media (max-height: 350px) and (orientation: landscape) {
   body.touch-mode .hud-tl { display: none; }
