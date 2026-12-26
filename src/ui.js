@@ -827,10 +827,12 @@ export class UI {
     const toY = (z) => ((z + half) / (half * 2)) * size;
     const scale = size / (half * 2);
     const isDust = world.mapId === 'dust2';
-    ctx.fillStyle = isDust ? '#2a2216' : '#131a21';
+    const isDuel = world.mapId === 'duel';
+    const isSand = isDust || isDuel;
+    ctx.fillStyle = isSand ? '#2a2216' : '#131a21';
     ctx.fillRect(0, 0, size, size);
     // 网格
-    ctx.strokeStyle = isDust ? 'rgba(255,235,200,0.06)' : 'rgba(255,255,255,0.055)';
+    ctx.strokeStyle = isSand ? 'rgba(255,235,200,0.06)' : 'rgba(255,255,255,0.055)';
     ctx.lineWidth = 1;
     for (let m = -Math.floor(half / 10) * 10; m <= half; m += 10) {
       ctx.beginPath(); ctx.moveTo(toX(m), 0); ctx.lineTo(toX(m), size); ctx.stroke();
@@ -845,6 +847,11 @@ export class UI {
         [-52, -24, -44, -12], [-44, -32, -14, 44], [-12, 12, -58, -44], [12, 24, -50, -42], [-24, -12, -50, -42],
       ];
       for (const [x0, x1, z0, z1] of floors) ctx.fillRect(toX(x0), toY(z0), (x1 - x0) * scale, (z1 - z0) * scale);
+    } else if (isDuel) {
+      // 一打一竞技场：整块可行走区域底色
+      ctx.fillStyle = 'rgba(232, 200, 140, 0.2)';
+      const inner = half - 2;
+      ctx.fillRect(toX(-inner), toY(-inner), inner * 2 * scale, inner * 2 * scale);
     } else {
       // 训练通道底色 + 区域文字
       ctx.fillStyle = 'rgba(155, 229, 100, 0.07)';
@@ -871,7 +878,7 @@ export class UI {
       ctx.fillStyle = tagColors[col.tag] || '#4f5964';
       const x = toX(col.minX), y = toY(col.minZ), w = Math.max(1.5, (col.maxX - col.minX) * scale), h = Math.max(1.5, (col.maxZ - col.minZ) * scale);
       ctx.fillRect(x, y, w, h);
-      if (col.tag === 'container' || (isDust && (col.tag === 'd2building' || col.tag === 'd2wall'))) {
+      if (col.tag === 'container' || (isSand && (col.tag === 'd2building' || col.tag === 'd2wall'))) {
         ctx.strokeStyle = 'rgba(255,255,255,0.15)';
         ctx.lineWidth = 1;
         ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
@@ -882,8 +889,8 @@ export class UI {
       ctx.fillStyle = 'rgba(255, 180, 90, 0.35)';
       ctx.fillRect(toX(r.x0), toY(r.z0), (r.x1 - r.x0) * scale, (r.z1 - r.z0) * scale);
     }
-    // 区域标签（沙二）
-    if (isDust) {
+    // 区域标签（沙二 / 一打一竞技场）
+    if (isSand) {
       ctx.textAlign = 'center';
       for (const rg of world.regions || []) {
         ctx.fillStyle = rg.color || 'rgba(255,255,255,0.4)';
@@ -892,7 +899,7 @@ export class UI {
       }
     }
     // 边界
-    ctx.strokeStyle = isDust ? 'rgba(255, 190, 110, 0.6)' : 'rgba(255, 170, 90, 0.5)';
+    ctx.strokeStyle = isSand ? 'rgba(255, 190, 110, 0.6)' : 'rgba(255, 170, 90, 0.5)';
     ctx.lineWidth = 3;
     ctx.strokeRect(toX(-half) + 2, toY(-half) + 2, half * 2 * scale - 4, half * 2 * scale - 4);
     // 北向标记

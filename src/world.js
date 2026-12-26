@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ARENA_HALF, TRAINING_SPAWN } from './config.js';
+import { ARENA_HALF, DUEL_ARENA_HALF, TRAINING_SPAWN } from './config.js';
 import { rayAABB, clamp, lerp } from './utils.js';
 import {
   makeGroundTexture, makeConcreteTexture, makeContainerTexture, makeCrateTexture, makeMetalCrateTexture,
@@ -31,15 +31,17 @@ export class World {
     this.tagColors = null;
     this.env = { fog: 0xb07a66, fogNear: 55, fogFar: 215, bg: 0xb07a66 };
 
-    if (options.mapId === 'dust2') {
-      // 沙二风格攻防地图（由 Dust2World 子类提供 _buildDust2 方法）
-      this.mapId = 'dust2';
-      this.half = 60;
+    if (options.mapId === 'dust2' || options.mapId === 'duel') {
+      // 沙二攻防地图 / 一打一竞技场（由 Dust2World / DuelWorld 子类提供搭建方法）
+      const isDuel = options.mapId === 'duel';
+      this.mapId = options.mapId;
+      this.half = isDuel ? DUEL_ARENA_HALF : 60;
       this.navCell = 2;
-      this.navSize = 60;
+      this.navSize = Math.round((this.half * 2) / this.navCell);
       this.navBlocked = new Uint8Array(this.navSize * this.navSize);
       this.dustModules = options.modules || {};
-      this._buildDust2();
+      if (isDuel) this._buildDuelArena();
+      else this._buildDust2();
       this._buildCoverPoints();
       this._buildNavGrid();
       this._validateSpawns();

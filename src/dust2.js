@@ -43,8 +43,8 @@ export async function loadDustModules(baseUrl, loader) {
 }
 
 export class Dust2World extends World {
-  constructor(scene, renderer, modules) {
-    super(scene, renderer, { mapId: 'dust2', modules });
+  constructor(scene, renderer, modules, options = {}) {
+    super(scene, renderer, { mapId: options.mapId || 'dust2', modules });
   }
 
   _sharedDustMat(src) {

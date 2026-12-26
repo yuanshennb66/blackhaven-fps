@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS, DEFAULT_KEYBINDS, DEFAULT_LOADOUT, QUALITY_PRESETS, M
 import { formatKey } from './utils.js';
 import { World } from './world.js';
 import { Dust2World, loadDustModules } from './dust2.js';
+import { DuelWorld } from './duel.js';
 import { ViewModel } from './viewmodel.js';
 import { Effects } from './effects.js';
 import { AudioEngine } from './audio.js';
@@ -108,18 +109,30 @@ async function boot() {
     return;
   }
   let world = portWorld;
-  const worlds = { port: portWorld, dust: null };
-  // 沙二地图（攻防模式）：预加载 sculta 模块并拼装
+  const worlds = { port: portWorld, dust: null, duel: null };
+  // 沙二地图（攻防模式）与一打一竞技场：预加载 sculta 模块并拼装
+  let dustModules = null;
   try {
     ui0.setLoading(26, '正在装载沙二地图模块…');
     await new Promise((r) => setTimeout(r, 16));
-    const dustModules = await loadDustModules(baseUrl, new GLTFLoader());
+    dustModules = await loadDustModules(baseUrl, new GLTFLoader());
     worlds.dust = new Dust2World(scene, renderer, dustModules);
     worlds.dust.setActive(false);
     allWorlds.push(worlds.dust);
   } catch (e) {
     console.error('[Dust2] load failed', e);
     worlds.dust = null;
+  }
+  // 一打一专属小地图（48m × 48m 竞技场）
+  if (dustModules) {
+    try {
+      worlds.duel = new DuelWorld(scene, renderer, dustModules);
+      worlds.duel.setActive(false);
+      allWorlds.push(worlds.duel);
+    } catch (e) {
+      console.error('[Duel] load failed', e);
+      worlds.duel = null;
+    }
   }
 
   const setWorld = (w) => {
@@ -216,8 +229,11 @@ async function boot() {
     audio.setVolume(settings.volume);
     ui.closeAllModals();
     const mode = MODES[modeId] || MODES.ffa;
-    // 攻防模式使用沙二地图，其余模式使用黑港地图
-    setWorld(mode.map === 'dust2' && worlds.dust ? worlds.dust : worlds.port);
+    // 攻防模式使用沙二地图，一打一使用 48m 紧凑竞技场，其余模式使用黑港地图
+    let targetWorld = worlds.port;
+    if (mode.map === 'dust2' && worlds.dust) targetWorld = worlds.dust;
+    else if (mode.map === 'duel' && worlds.duel) targetWorld = worlds.duel;
+    setWorld(targetWorld);
     game.startMatch(mode.id);
     if (!input.touchMode) input.requestLock();
   };

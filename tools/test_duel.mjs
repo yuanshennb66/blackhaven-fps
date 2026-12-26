@@ -47,17 +47,27 @@ await page.click('#btn-deploy');
 await page.waitForFunction(() => window.__BH__.state === 'playing' && window.__BH__.game.modeId === 'duel', { timeout: 15000 });
 await page.waitForTimeout(500);
 const duel0 = await page.evaluate(() => {
-  const g = window.__BH__.game;
+  const b = window.__BH__;
+  const g = b.game;
   const rival = g.bots[0];
+  const w = b.world;
   return {
     mode: g.modeId, bots: g.bots.length, team: rival?.team, name: rival?.name, alive: rival?.alive,
     target: g.duelTarget, timeLeft: +g.timeLeft.toFixed(1), weapon: g.weaponId,
     panel: document.getElementById('score-panel')?.textContent || '',
     objective: document.getElementById('hud-objective')?.textContent,
-    map: window.__BH__.world.mapId,
+    map: w.mapId, half: w.half, minimapHalf: b.ui.minimapHalf,
+    spawns: w.spawnPoints.length, spawnsValid: w.spawnValid.every(Boolean),
+    cover: w.coverPoints.length,
+    dist: +Math.hypot(rival.pos.x - g.player.pos.x, rival.pos.z - g.player.pos.z).toFixed(1),
+    pathLen: w.findPath(g.player.pos.x, g.player.pos.z, rival.pos.x, rival.pos.z).length,
+    portHidden: !b.worlds.port.group.visible, dustHidden: !b.worlds.dust.group.visible, duelVisible: b.worlds.duel.group.visible,
+    pz: +g.player.pos.z.toFixed(1), bz: +rival.pos.z.toFixed(1),
   };
 });
-check('一打一开局：仅 1 名 AI 对手（Viper）+ 5 分钟 + 目标 8 杀', duel0.mode === 'duel' && duel0.bots === 1 && duel0.team === 'ffa' && duel0.name === 'Viper' && duel0.alive && duel0.target === 8 && duel0.timeLeft > 290 && duel0.map === 'port', JSON.stringify({ bots: duel0.bots, target: duel0.target, timeLeft: duel0.timeLeft }));
+check('一打一开局：仅 1 名 AI 对手（Viper）+ 5 分钟 + 目标 8 杀', duel0.mode === 'duel' && duel0.bots === 1 && duel0.team === 'ffa' && duel0.name === 'Viper' && duel0.alive && duel0.target === 8 && duel0.timeLeft > 290 && duel0.map === 'duel', JSON.stringify({ bots: duel0.bots, target: duel0.target, timeLeft: duel0.timeLeft, map: duel0.map }));
+check('一打一使用专属小地图（48m×48m 竞技场，小地图同步缩放）', duel0.half === 24 && duel0.minimapHalf === 24 && duel0.duelVisible && duel0.portHidden && duel0.dustHidden, JSON.stringify({ half: duel0.half, minimapHalf: duel0.minimapHalf }));
+check('一打一出生点南北对称（玩家南侧 / 对手北侧）+ 6 个出生点全部有效 + 掩体点与寻路可用', duel0.pz > 15 && duel0.bz < -15 && duel0.dist > 32 && duel0.dist < 42 && duel0.spawns === 6 && duel0.spawnsValid && duel0.cover >= 20 && duel0.pathLen > 0, JSON.stringify({ dist: duel0.dist, spawns: duel0.spawns, cover: duel0.cover, pathLen: duel0.pathLen, pz: duel0.pz, bz: duel0.bz }));
 check('一打一 HUD：计分板显示 1V1 单挑与目标，顶部目标为「先取 8 杀获胜」', /一打一/.test(duel0.panel) && /先取 8 杀/.test(duel0.panel) && duel0.objective === '先取 8 杀获胜', JSON.stringify({ objective: duel0.objective }));
 await page.waitForTimeout(250);
 await page.screenshot({ path: `${SHOTS}/97_duel_hud.png` });

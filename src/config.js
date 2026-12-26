@@ -1,6 +1,8 @@
 // 游戏核心数值与配置
 
 export const ARENA_HALF = 80;
+// 一打一专属竞技场半边长（48m × 48m 紧凑地图）
+export const DUEL_ARENA_HALF = 24;
 
 // 武器类别（用于展示分组）
 export const WEAPON_CATEGORIES = [
@@ -336,9 +338,9 @@ export const MODES = {
   },
   duel: {
     id: 'duel', name: '一打一', en: '1V1 DUEL', badge: '单挑对决 · 1V1', duration: 300, respawn: 2.2,
-    killTarget: 8,
-    desc: '1V1 单挑：你与一名精英 AI 佣兵正面对决，无限复活。先拿下 8 次击杀立即获胜；若 5 分钟时间耗尽，则击杀数领先者胜。',
-    rules: ['1V1 单挑 · 你 vs 精英 AI 佣兵', '先拿下 8 次击杀立即获胜', '无限复活 · 2.2 秒重返战场', '5 分钟限时 · 击杀数领先者胜'],
+    killTarget: 8, map: 'duel',
+    desc: '1V1 单挑：在 48×48 米紧凑竞技场中，你与一名精英 AI 佣兵正面对决，无限复活。先拿下 8 次击杀立即获胜；若 5 分钟时间耗尽，则击杀数领先者胜。',
+    rules: ['1V1 单挑 · 48×48 米紧凑竞技场', '中央高台与木箱掩体 · 可攀爬', '先拿下 8 次击杀立即获胜', '无限复活 · 5 分钟到点击杀领先者胜'],
     accent: '#ff5a9d',
   },
   attack: {

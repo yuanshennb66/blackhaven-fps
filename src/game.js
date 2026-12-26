@@ -299,6 +299,8 @@ export class Game {
       this.ui.showKillToast('自由训练', '靶场已开放 · 无限备弹 · 随时检视武器', 'streak');
     } else if (mode.id === 'attack') {
       // 攻防模式由 _startAttackRound 负责开场提示
+    } else if (mode.id === 'duel') {
+      this.ui.showKillToast('行动开始', `一打一 · 先取 ${this.duelTarget || 8} 杀获胜`, '');
     } else {
       this.ui.showKillToast('行动开始', mode.id === 'team' ? 'ALPHA vs BRAVO · 5 分钟对抗' : '大乱斗 · 5 分钟内击杀最多者胜', '');
     }
@@ -374,9 +376,20 @@ export class Game {
   // 一打一模式：玩家 vs 1 名精英 AI 佣兵，先取 8 杀或 5 分钟击杀领先者胜
   _setupDuelMatch() {
     const valid = this._validSpawns();
-    const spawns = this._pickSpreadSpawns(valid, 2);
+    const alpha = valid.filter((s) => s.side === 'alpha');
+    const bravo = valid.filter((s) => s.side === 'bravo');
+    let psp, sp;
+    if (alpha.length && bravo.length) {
+      // 竞技场南北对称出生点：随机挑一组对称位，玩家南侧、对手北侧
+      const i = Math.floor(Math.random() * Math.min(alpha.length, bravo.length));
+      psp = alpha[i];
+      sp = bravo[i] || bravo[0];
+    } else {
+      const spawns = this._pickSpreadSpawns(valid, 2);
+      psp = spawns[0] || valid[0] || { x: 0, z: 60 };
+      sp = spawns[1] || spawns[0] || psp;
+    }
     const profile = { ...BOT_ROSTER[0] };
-    const sp = spawns[1] || spawns[0];
     const f = this._facingCenter(sp.x, sp.z);
     const bot = new Bot({
       id: 'bot_duel', profile, team: 'ffa', game: this, scene: this.scene,
@@ -385,8 +398,26 @@ export class Game {
     bot.spawnProtectUntil = 1.1;
     this.bots.push(bot);
     this.duelTarget = MODES.duel.killTarget || 8;
-    const psp = spawns[0] || valid[0] || { x: 0, z: 60 };
     this._spawnPlayer(psp, 2.4, true);
+  }
+
+  // 一打一复活点：按南北半场选择，并尽量远离存活对手
+  _chooseDuelSpawn(side) {
+    const valid = this._validSpawns();
+    let candidates = valid.filter((s) => s.side === side);
+    if (!candidates.length) candidates = valid;
+    const enemies = [];
+    if (this.playerEntity.alive) enemies.push({ x: this.player.pos.x, z: this.player.pos.z });
+    for (const b of this.bots) if (b.alive) enemies.push({ x: b.pos.x, z: b.pos.z });
+    let best = candidates[0];
+    let bestScore = -1e9;
+    for (const sp of candidates) {
+      let score = 100;
+      for (const e of enemies) score = Math.min(score, Math.hypot(sp.x - e.x, sp.z - e.z));
+      score += Math.random() * 4;
+      if (score > bestScore) { bestScore = score; best = sp; }
+    }
+    return best;
   }
 
   _setupTeamMatch() {
@@ -2341,14 +2372,14 @@ export class Game {
   }
 
   respawnPlayer() {
-    const sp = this._chooseSpawnFor(this.playerEntity.team);
+    const sp = this.modeId === 'duel' ? this._chooseDuelSpawn('alpha') : this._chooseSpawnFor(this.playerEntity.team);
     this._spawnPlayer(sp, 2.2, false);
     this.audio.playSpawn();
-    this.ui.showKillToast('重新部署', '已重返黑港战场', 'streak');
+    this.ui.showKillToast('重新部署', this.modeId === 'duel' ? '已重返单挑竞技场' : '已重返黑港战场', 'streak');
   }
 
   respawnBot(bot) {
-    const sp = this._chooseSpawnFor(bot.team);
+    const sp = this.modeId === 'duel' ? this._chooseDuelSpawn('bravo') : this._chooseSpawnFor(bot.team);
     const f = this._facingCenter(sp.x, sp.z);
     bot.respawn(sp.x, sp.z, f.botYaw, this);
   }
