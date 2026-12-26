@@ -1,0 +1,24 @@
+import { chromium } from 'playwright-core';
+const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const browser = await chromium.launch({ executablePath: EDGE, headless: true, args: ['--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
+await page.goto('http://localhost:5173/', { waitUntil: 'domcontentloaded' });
+await page.waitForFunction(() => window.__BH__ && window.__BH__.state === 'menu', { timeout: 45000 });
+await page.waitForTimeout(800);
+await page.click('#btn-open-settings');
+await page.waitForTimeout(1200);
+const info = await page.evaluate(() => {
+  const m = document.getElementById('settings-modal');
+  const p = m.querySelector('.modal-panel');
+  const cs = getComputedStyle(p), cm = getComputedStyle(m);
+  const r = p.getBoundingClientRect();
+  return { modalDisplay: cm.display, modalZ: cm.zIndex, panelDisplay: cs.display, opacity: cs.opacity, transform: cs.transform, zIndex: cs.zIndex, rect: { x: r.x, y: r.y, w: r.width, h: r.height }, html: p.innerText.slice(0, 80), anim: cs.animationName, bg: cs.backgroundImage.slice(0, 60) };
+});
+console.log(JSON.stringify(info, null, 2));
+await page.screenshot({ path: 'tools/shots/29_settings_debug.png' });
+await page.click('[data-close="settings"].icon-btn');
+await page.click('#btn-open-controls');
+await page.waitForTimeout(1000);
+await page.screenshot({ path: 'tools/shots/30_controls.png' });
+await browser.close();

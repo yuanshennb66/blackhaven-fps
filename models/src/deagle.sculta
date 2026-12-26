@@ -1,0 +1,66 @@
+# Desert Eagle heavy pistol — barrel +X, up +Z, width Y. Units: meters.
+units("m")
+
+def chrome(m) = m | mat("deagle_chrome", color=(0.72, 0.74, 0.78), metallic=0.95, roughness=0.16)
+def steel(m) = m | mat("deagle_steel", color=(0.1, 0.105, 0.115), metallic=0.88, roughness=0.3)
+def darksteel(m) = m | mat("deagle_black", color=(0.035, 0.038, 0.044), metallic=0.8, roughness=0.36)
+def polymer(m) = m | mat("deagle_polymer", color=(0.024, 0.026, 0.03), metallic=0.06, roughness=0.78)
+def rubber(m) = m | mat("deagle_rubber", color=(0.014, 0.015, 0.018), metallic=0.0, roughness=0.94)
+def gold(m) = m | mat("deagle_gold", color=(0.85, 0.64, 0.25), metallic=0.92, roughness=0.24)
+def tritium(m) = m | mat("p9_tritium", color=(0.5, 1.0, 0.6), metallic=0.0, roughness=0.3, emissive=(0.3, 0.95, 0.45))
+
+# ================= SLIDE (massive rear block) =================
+_slide_p = fillet2d([(-0.118,0.098,0.005),(0.075,0.098,0.005),(0.085,0.108,0.004),(0.085,0.162,0.006),(0.06,0.176,0.006),(-0.098,0.176,0.006),(-0.118,0.158,0.006)], segs=4)
+_slide_raw = extrude2d(_slide_p, -0.0205, 0.0205, plane="xz")
+_ejection = box(0.062, 0.05, 0.02, at=(0.02, 0.0, 0.17))
+_serr = [box(0.005, 0.05, 0.052, at=(-0.1 + i * 0.01, 0, 0.136)) for i in range(7)]
+slide = _slide_raw | cut(_ejection) | cut(_serr) | bevel(vertical, 0.004, segs=2) | chrome()
+_bolt = box(0.05, 0.034, 0.016, at=(0.02, 0.0, 0.168)) | gold()
+
+# ================= TRIANGULAR BARREL + TOP RAIL =================
+_barrel_p = fillet2d([(0.07,0.118,0.006),(0.262,0.118,0.004),(0.268,0.128,0.004),(0.268,0.15,0.004),(0.18,0.166,0.006),(0.07,0.166,0.004)], segs=5)
+barrel = extrude2d(_barrel_p, -0.019, 0.019, plane="xz") | bevel(vertical, 0.005, segs=2) | chrome()
+_barrel_rib = box(0.2, 0.016, 0.008, at=(0.17, 0, 0.168)) | chrome()
+_rail_teeth_raw = union([box(0.01, 0.022, 0.007, at=(0.095 + i * 0.018, 0, 0.172)) for i in range(9)])
+barrel_rail = _rail_teeth_raw | steel()
+muzzle_bore = cyl(0.0125, 0.02, 24, axis="x", at=(0.268, 0, 0.134)) | polymer()
+muzzle_crown = cyl(0.016, 0.012, 24, axis="x", at=(0.272, 0, 0.134)) | darksteel()
+gas_block = box(0.03, 0.03, 0.02, at=(0.255, 0, 0.164)) | steel()
+
+# ================= FRAME =================
+_frame_p = fillet2d([(-0.128,0.066,0.008),(-0.115,0.1,0.004),(0.1,0.1,0.004),(0.108,0.088,0.006),(0.104,0.062,0.006),(0.06,0.056,0.004),(0.02,0.044,0.006),(-0.025,0.048,0.006),(-0.08,0.062,0.008),(-0.13,0.064,0.01)], segs=5)
+frame = extrude2d(_frame_p, -0.0205, 0.0205, plane="xz") | steel()
+
+_grip_p = fillet2d([(-0.105,0.074,0.012),(-0.005,0.074,0.012),(0.0,0.032,0.014),(-0.02,-0.068,0.018),(-0.04,-0.094,0.018),(-0.118,-0.094,0.018),(-0.136,-0.062,0.018),(-0.116,0.006,0.016)], segs=6)
+_grip_raw = extrude2d(_grip_p, -0.022, 0.022, plane="xz")
+_trigger_open = extrude2d(fillet2d([(-0.058,0.076,0.006),(0.036,0.076,0.006),(0.036,0.05,0.006),(0.018,0.02,0.014),(-0.04,0.02,0.014),(-0.066,0.048,0.008)], segs=5), -0.036, 0.036, plane="xz")
+grip = _grip_raw | cut(_trigger_open) | bevel(vertical, 0.005, segs=2) | polymer()
+_wrap_p = fillet2d([(-0.12,-0.066,0.012),(-0.04,-0.08,0.012),(-0.022,-0.052,0.014),(-0.04,0.016,0.012),(-0.1,0.016,0.012),(-0.122,-0.022,0.014)], segs=5)
+grip_wrap = extrude2d(_wrap_p, -0.0245, 0.0245, plane="xz") | rubber() | bevel(vertical, 0.004, segs=2)
+_tex_raw = union([box(0.007, 0.054, 0.007, at=(-0.1 + i * 0.015, 0, -0.052 + i * 0.015)) | rot(0, 22, 0) for i in range(6)])
+grip_tex = _tex_raw | rubber()
+_backstrap = box(0.014, 0.046, 0.135, at=(-0.122, 0, -0.012)) | rot(0, -16, 0) | rubber() | bevel(vertical, 0.004, segs=2)
+
+# ================= TRIGGER / HAMMER / CONTROLS =================
+_guard_p = fillet2d([(-0.06,0.078,0.01),(0.04,0.078,0.01),(0.042,0.056,0.01),(0.024,0.022,0.018),(-0.036,0.022,0.018),(-0.07,0.048,0.012)], segs=6)
+_guard_inner = fillet2d([(-0.05,0.07,0.007),(0.03,0.07,0.007),(0.031,0.057,0.007),(0.014,0.034,0.014),(-0.028,0.034,0.014),(-0.058,0.052,0.009)], segs=5)
+trigger_guard = extrude2d(_guard_p, -0.013, 0.013, plane="xz") | cut(extrude2d(_guard_inner, -0.036, 0.036, plane="xz")) | steel() | bevel(vertical, 0.002, segs=1)
+_trigger_p = fillet2d([(-0.02,0.075,0.004),(-0.008,0.075,0.004),(-0.002,0.052,0.006),(-0.014,0.038,0.008),(-0.026,0.043,0.008)], segs=5)
+trigger = extrude2d(_trigger_p, -0.006, 0.006, plane="xz") | gold()
+hammer = union([box(0.02, 0.014, 0.036, at=(-0.124, 0, 0.162)) | rot(0, 22, 0) | darksteel(), box(0.026, 0.018, 0.01, at=(-0.134, 0, 0.182)) | rot(0, 22, 0) | gold()])
+safety = union([cyl(0.011, 0.012, 16, axis="y", at=(-0.098, -0.026, 0.158)), box(0.036, 0.008, 0.012, at=(-0.082, -0.028, 0.162)) | rot(0, -18, 0)]) | darksteel()
+_mag_rel = cyl(0.008, 0.007, 16, axis="y", at=(-0.04, -0.024, 0.072)) | darksteel()
+_takedown = cyl(0.007, 0.048, 16, axis="y", at=(0.04, 0, 0.09)) | gold()
+
+# ================= UNDER-BARREL RAIL + MAG BASE =================
+_rail_p = box(0.1, 0.034, 0.016, at=(0.07, 0, 0.052)) | steel()
+_rail_slots = [box(0.009, 0.042, 0.009, at=(0.038 + i * 0.02, 0, 0.052)) for i in range(4)]
+rail = _rail_p | cut(_rail_slots) | bevel(vertical, 0.002, segs=1)
+mag_base = box(0.1, 0.048, 0.016, at=(-0.08, 0, -0.098)) | rot(0, -14, 0) | steel() | bevel(vertical, 0.004, segs=2)
+mag_base_plate = box(0.104, 0.052, 0.008, at=(-0.083, 0, -0.108)) | rot(0, -14, 0) | gold() | bevel(vertical, 0.002, segs=1)
+
+# ================= LOW-PROFILE SIGHTS =================
+_rear_sight = union([box(0.02, 0.042, 0.014, at=(-0.104, 0, 0.182)) | darksteel(), box(0.016, 0.01, 0.018, at=(-0.104, -0.013, 0.192)) | darksteel(), box(0.016, 0.01, 0.018, at=(-0.104, 0.013, 0.192)) | darksteel(), box(0.005, 0.005, 0.005, at=(-0.1, -0.013, 0.197)) | tritium(), box(0.005, 0.005, 0.005, at=(-0.1, 0.013, 0.197)) | tritium()])
+_front_sight = union([box(0.016, 0.012, 0.02, at=(0.236, 0, 0.176)) | darksteel(), box(0.005, 0.005, 0.006, at=(0.238, 0, 0.196)) | tritium()])
+rear_sight = _rear_sight
+front_sight = _front_sight

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style></head>
+<body>
+<canvas id="c" width="1000" height="500"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(1000, 500, false);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.setClearColor(0x000000, 0);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.65;
+scene.add(new THREE.HemisphereLight(0xd6e4ff, 0x3a2c24, 0.7));
+const key = new THREE.DirectionalLight(0xfff1dd, 2.6); key.position.set(2.5, 3.5, 3.5); scene.add(key);
+const rim = new THREE.DirectionalLight(0xff9a55, 2.2); rim.position.set(-3, 2, -3); scene.add(rim);
+const fill = new THREE.DirectionalLight(0x7fa6ff, 1.0); fill.position.set(-2.5, -1, 2.5); scene.add(fill);
+
+const camera = new THREE.PerspectiveCamera(26, 1000 / 500, 0.01, 50);
+const loader = new GLTFLoader();
+const cache = {};
+const glass = new Set(['optic_lens', 'smg_lens', 'p9_lens']);
+
+const meta = {
+  rifle: { file: 'rifle', rotY: -0.5, rotX: 0.04, fit: 1.0 },
+  m4a1: { file: 'm4a1', rotY: -0.5, rotX: 0.04, fit: 1.0 },
+  m4a4: { file: 'm4a4', rotY: -0.5, rotX: 0.04, fit: 1.0 },
+  ak47: { file: 'ak47', rotY: -0.5, rotX: 0.04, fit: 1.0 },
+  smg: { file: 'smg', rotY: -0.5, rotX: 0.05, fit: 1.0 },
+  mac10: { file: 'mac10', rotY: -0.55, rotX: 0.05, fit: 1.0 },
+  mp9: { file: 'mp9', rotY: -0.55, rotX: 0.05, fit: 1.0 },
+  pistol: { file: 'pistol', rotY: -0.55, rotX: 0.08, fit: 1.0 },
+  usp: { file: 'usp', rotY: -0.55, rotX: 0.08, fit: 1.0 },
+  deagle: { file: 'deagle', rotY: -0.55, rotX: 0.08, fit: 1.0 },
+  awp: { file: 'awp', rotY: -0.5, rotX: 0.03, fit: 1.0 },
+  g3sg1: { file: 'g3sg1', rotY: -0.5, rotX: 0.03, fit: 1.0 },
+  ssg08: { file: 'ssg08', rotY: -0.5, rotX: 0.03, fit: 1.0 },
+  knife: { file: 'knife', rotY: -0.42, rotX: 0.06, fit: 1.0 },
+  dagger: { file: 'dagger', rotY: -0.48, rotX: 0.08, fit: 1.0 },
+  butterfly: { file: 'butterfly', rotY: -0.5, rotX: 0.08, fit: 1.0 },
+  karambit: { file: 'karambit', rotY: -0.55, rotX: 0.1, fit: 1.0 },
+  talon: { file: 'talon', rotY: -0.55, rotX: 0.1, fit: 1.0 },
+  katana: { file: 'katana', rotY: -0.42, rotX: 0.06, fit: 1.0 },
+};
+
+async function loadAll() {
+  for (const id of Object.keys(meta)) {
+    const gltf = await loader.loadAsync(`/assets/models/${meta[id].file}.glb`);
+    cache[id] = gltf.scene;
+  }
+  return true;
+}
+
+function renderWeapon(id) {
+  scene.children = scene.children.filter((c) => !c.userData.temp);
+  const raw = cache[id].clone(true);
+  raw.traverse((o) => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const next = mats.map((m) => {
+      if (glass.has(m.name)) return new THREE.MeshBasicMaterial({ color: 0x8ad6ee, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+      if (m.name && (m.name.includes('reticle') || m.name.includes('dot'))) { m = m.clone(); m.emissiveIntensity = 3.2; m.toneMapped = false; }
+      if (m.name && m.name.includes('light_lens')) { m = m.clone(); m.emissiveIntensity = 2.2; }
+      return m;
+    });
+    o.material = Array.isArray(o.material) ? next : next[0];
+  });
+  raw.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(raw);
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const holder = new THREE.Group();
+  holder.userData.temp = true;
+  raw.position.set(-center.x, -center.y, -center.z);
+  holder.add(raw);
+  holder.rotation.set(meta[id].rotX, meta[id].rotY, 0);
+  scene.add(holder);
+  const vTan = Math.tan((26 * Math.PI) / 360);
+  const hTan = vTan * 2;
+  const dist = Math.max((size.x * 1.16) / (2 * hTan), (size.y * 1.26) / (2 * vTan));
+  const az = 0.14;
+  camera.position.set(Math.sin(az) * dist, dist * 0.16, Math.cos(az) * dist);
+  camera.lookAt(0, 0, 0);
+  camera.near = dist * 0.05;
+  camera.far = dist * 10;
+  camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+  return canvas.toDataURL('image/png');
+}
+
+window.loadAll = loadAll;
+window.renderWeapon = renderWeapon;
+</script>
+</body>
+</html>

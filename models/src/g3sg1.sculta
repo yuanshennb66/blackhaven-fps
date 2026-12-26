@@ -1,0 +1,76 @@
+# G3SG1 semi-auto sniper rifle — barrel +X, up +Z, width Y. Units: meters.
+units("m")
+
+def steel(m) = m | mat("g3_steel", color=(0.1, 0.105, 0.115), metallic=0.86, roughness=0.32)
+def darksteel(m) = m | mat("g3_black", color=(0.038, 0.041, 0.046), metallic=0.82, roughness=0.38)
+def polymer(m) = m | mat("g3_polymer", color=(0.032, 0.035, 0.04), metallic=0.08, roughness=0.7)
+def rubber(m) = m | mat("g3_rubber", color=(0.016, 0.017, 0.019), metallic=0.0, roughness=0.93)
+def glass(m) = m | mat("optic_lens", color=(0.22, 0.62, 0.72), metallic=0.0, roughness=0.06, alpha=0.28, transmission=0.7)
+
+# ================= STOCK =================
+_stock_p = fillet2d([(-0.48,0.07,0.012),(-0.44,0.062,0.012),(-0.2,0.085,0.012),(-0.14,0.09,0.01),(-0.14,0.175,0.01),(-0.24,0.17,0.012),(-0.42,0.155,0.014),(-0.48,0.16,0.014)], segs=6)
+_stock_raw = extrude2d(_stock_p, -0.024, 0.024, plane="xz")
+_stock_hole = extrude2d(fillet2d([(-0.41,0.095,0.014),(-0.3,0.095,0.014),(-0.28,0.115,0.012),(-0.4,0.135,0.014)], segs=5), -0.06, 0.06, plane="xz")
+stock = _stock_raw | cut(_stock_hole) | bevel(vertical, 0.007, segs=2) | polymer()
+_cheek = box(0.2, 0.05, 0.03, at=(-0.3, 0, 0.188)) | bevel(vertical, 0.008, segs=2) | polymer()
+_butt_p = fillet2d([(-0.5,0.06,0.012),(-0.478,0.06,0.008),(-0.478,0.165,0.008),(-0.5,0.165,0.012)], segs=5)
+buttpad = extrude2d(_butt_p, -0.028, 0.028, plane="xz") | bevel(vertical, 0.004, segs=2) | rubber()
+
+# ================= RECEIVER =================
+_recv_p = fillet2d([(-0.15,0.09,0.008),(0.2,0.09,0.006),(0.215,0.105,0.006),(0.215,0.185,0.006),(0.195,0.198,0.008),(-0.14,0.198,0.008),(-0.15,0.185,0.008)], segs=5)
+_recv_raw = extrude2d(_recv_p, -0.028, 0.028, plane="xz")
+_ejection = box(0.075, 0.085, 0.024, at=(0.06, 0.0, 0.155))
+receiver = _recv_raw | cut(_ejection) | bevel(vertical, 0.004, segs=2) | steel()
+bolt = box(0.062, 0.03, 0.016, at=(0.06, 0.0, 0.153)) | mat("g3_bolt", color=(0.46, 0.48, 0.5), metallic=0.95, roughness=0.22)
+_cocking_tube = cyl(0.013, 0.2, 18, axis="x", at=(0.3, 0, 0.18)) | steel()
+_cock_handle = cyl(0.009, 0.056, 14, axis="y", at=(0.235, -0.036, 0.18)) | steel()
+_cock_knob = sphere(0.012, segs=14, rings=8) | move(0.235, -0.068, 0.18) | darksteel()
+
+# ================= HANDGUARD =================
+_hg_p = fillet2d([(0.22,0.095,0.01),(0.49,0.095,0.01),(0.505,0.108,0.008),(0.505,0.168,0.008),(0.49,0.18,0.01),(0.22,0.18,0.01)], segs=5)
+_hg_raw = extrude2d(_hg_p, -0.032, 0.032, plane="xz")
+_hg_vents = [cyl(0.018, 0.1, 18, axis="y", at=(0.28 + i * 0.07, 0, 0.138)) for i in range(3)]
+handguard = _hg_raw | cut(_hg_vents) | bevel(vertical, 0.006, segs=2) | polymer()
+
+# ================= BARREL / FLASH HIDER =================
+barrel = cyl(0.013, 0.48, 24, axis="x", at=(0.45, 0, 0.15)) | steel()
+_fh_raw = cyl(0.018, 0.07, 24, axis="x", at=(0.715, 0, 0.15))
+_fh_cuts = [box(0.01, 0.06, 0.014, at=(0.702 + i * 0.02, 0, 0.156)) for i in range(2)]
+flash_hider = _fh_raw | cut(_fh_cuts) | darksteel()
+
+# ================= SCOPE =================
+_tube = cyl(0.018, 0.31, 24, axis="x", at=(0.05, 0, 0.286)) | darksteel()
+_bell = cyl(0.027, 0.085, 28, axis="x", at=(0.235, 0, 0.286)) | darksteel()
+_eyepiece = cyl(0.023, 0.07, 24, axis="x", at=(-0.132, 0, 0.286)) | darksteel()
+scope_body = union([_tube, _bell, _eyepiece])
+scope_ring_f = cyl(0.029, 0.014, 28, axis="x", at=(0.272, 0, 0.286)) | steel()
+scope_ring_r = cyl(0.025, 0.014, 28, axis="x", at=(-0.166, 0, 0.286)) | steel()
+scope_lens_f = cyl(0.0245, 0.004, 24, axis="x", at=(0.279, 0, 0.286)) | glass()
+scope_lens_r = cyl(0.02, 0.004, 24, axis="x", at=(-0.171, 0, 0.286)) | glass()
+_scope_turret_top = cyl(0.013, 0.022, 18, axis="z", at=(0.05, 0, 0.31)) | steel()
+_scope_turret_side = cyl(0.013, 0.022, 18, axis="y", at=(0.05, -0.029, 0.286)) | steel()
+_scope_turret_side2 = cyl(0.011, 0.018, 18, axis="y", at=(0.05, 0.027, 0.286)) | steel()
+scope_turrets = union([_scope_turret_top, _scope_turret_side, _scope_turret_side2])
+_mount_f = box(0.03, 0.036, 0.064, at=(0.13, 0, 0.236)) | bevel(vertical, 0.004, segs=1) | steel()
+_mount_r = box(0.03, 0.036, 0.064, at=(-0.02, 0, 0.236)) | bevel(vertical, 0.004, segs=1) | steel()
+_ring_f = cyl(0.022, 0.03, 20, axis="x", at=(0.13, 0, 0.286)) | steel()
+_ring_r = cyl(0.022, 0.03, 20, axis="x", at=(-0.02, 0, 0.286)) | steel()
+scope_mounts = union([_mount_f, _mount_r, _ring_f, _ring_r])
+
+# ================= MAGAZINE =================
+_mag_box = box(0.085, 0.05, 0.14, at=(0.08, 0, 0.03)) | darksteel() | bevel(vertical, 0.004, segs=2)
+_mag_base = box(0.092, 0.056, 0.014, at=(0.08, 0, -0.036)) | steel()
+_mag_ribs = union([box(0.062, 0.046, 0.006, at=(0.08, 0, 0.05 - i * 0.04)) for i in range(3)])
+magazine = union([_mag_box, _mag_base, _mag_ribs])
+
+# ================= GRIP / TRIGGER =================
+_grip_side = fillet2d([(-0.125,0.095,0.012),(-0.06,0.095,0.012),(-0.045,0.04,0.018),(-0.068,-0.015,0.02),(-0.12,-0.018,0.02),(-0.145,0.03,0.016)], segs=6)
+grip = extrude2d(_grip_side, -0.021, 0.021, plane="xz") | bevel(vertical, 0.006, segs=2) | polymer()
+_grip_lines_raw = union([box(0.007, 0.05, 0.005, at=(-0.112 + i * 0.014, 0, 0.014 + i * 0.01)) | rot(0, 20, 0) for i in range(4)])
+grip_lines = _grip_lines_raw | rubber()
+_guard_outer = fillet2d([(-0.06,0.09,0.008),(0.02,0.09,0.008),(0.02,0.08,0.008),(0.005,0.048,0.016),(-0.045,0.048,0.016),(-0.066,0.074,0.01)], segs=6)
+_guard_inner = fillet2d([(-0.05,0.083,0.007),(0.01,0.083,0.007),(0.01,0.075,0.007),(-0.002,0.058,0.012),(-0.036,0.058,0.012),(-0.055,0.075,0.009)], segs=5)
+trigger_guard = extrude2d(_guard_outer, -0.012, 0.012, plane="xz") | cut(extrude2d(_guard_inner, -0.03, 0.03, plane="xz")) | darksteel()
+_trigger_raw = extrude2d(fillet2d([(-0.022,0.09,0.004),(-0.011,0.09,0.004),(-0.008,0.066,0.006),(-0.019,0.058,0.008),(-0.027,0.062,0.008)], segs=5), -0.006, 0.006, plane="xz")
+trigger = _trigger_raw | steel()
+selector = union([cyl(0.011, 0.012, 16, axis="y", at=(-0.068, -0.031, 0.105)), box(0.034, 0.008, 0.01, at=(-0.054, -0.037, 0.108)) | rot(0, -15, 0)]) | steel()

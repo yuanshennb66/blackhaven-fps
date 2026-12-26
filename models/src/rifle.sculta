@@ -1,0 +1,101 @@
+# AR-7 "Tempest" assault rifle — barrel +X, up +Z, width Y. Units: meters.
+units("m")
+
+def steel(m) = m | mat("gunmetal", color=(0.115, 0.125, 0.14), metallic=0.86, roughness=0.3)
+def darksteel(m) = m | mat("black_steel", color=(0.055, 0.06, 0.07), metallic=0.9, roughness=0.28)
+def polymer(m) = m | mat("polymer", color=(0.032, 0.036, 0.042), metallic=0.12, roughness=0.68)
+def fde(m) = m | mat("fde_cerakote", color=(0.42, 0.33, 0.21), metallic=0.22, roughness=0.52)
+def rubber(m) = m | mat("rubber", color=(0.018, 0.02, 0.023), metallic=0.0, roughness=0.9)
+def glass(m) = m | mat("optic_lens", color=(0.22, 0.62, 0.72), metallic=0.0, roughness=0.06, alpha=0.28, transmission=0.7)
+def dot(m) = m | mat("reticle", color=(1.0, 0.16, 0.08), metallic=0.0, roughness=0.2, emissive=(1.0, 0.12, 0.05))
+
+# ================= RECEIVER =================
+_upper_p = fillet2d([(-0.17,0.105,0.006),(0.215,0.105,0.006),(0.225,0.125,0.004),(0.225,0.158,0.004),(0.19,0.178,0.005),(-0.155,0.178,0.005),(-0.17,0.165,0.005)], segs=5)
+_upper_raw = extrude2d(_upper_p, -0.026, 0.026, plane="xz")
+_ejection = box(0.068, 0.08, 0.024, at=(0.075, 0.0, 0.153))
+_bolt = box(0.06, 0.03, 0.017, at=(0.074, 0.0, 0.153)) | mat("bolt_carrier", color=(0.42, 0.44, 0.46), metallic=0.95, roughness=0.2)
+_dust = box(0.07, 0.006, 0.03, at=(0.075, 0.031, 0.139)) | rot(20, 0, 0) | steel()
+upper = _upper_raw | cut(_ejection) | bevel(vertical, 0.004, segs=2) | steel()
+
+_lower_p = fillet2d([(-0.165,0.07,0.005),(0.165,0.07,0.005),(0.175,0.085,0.004),(0.175,0.112,0.004),(-0.165,0.112,0.004),(-0.175,0.10,0.004)], segs=4)
+_lower_raw = extrude2d(_lower_p, -0.023, 0.023, plane="xz")
+_mag_well_cut = box(0.075, 0.08, 0.03, at=(0.095, 0.0, 0.06))
+lower = _lower_raw | cut(_mag_well_cut) | bevel(vertical, 0.003, segs=2) | polymer()
+
+magwell = box(0.09, 0.06, 0.03, at=(0.095, 0, 0.072)) | bevel(vertical, 0.006, segs=2) | polymer()
+rail_base = box(0.43, 0.026, 0.012, at=(0.02, 0, 0.186)) | bevel(vertical, 0.002, segs=1) | steel()
+_rail_teeth_raw = union([box(0.0085, 0.028, 0.008, at=(-0.185 + i * 0.0175, 0, 0.195)) for i in range(25)])
+rail_teeth = _rail_teeth_raw | steel()
+_fa = cyl(0.012, 0.032, 16, axis="y", at=(-0.005, -0.039, 0.158)) | steel()
+_charge = union([box(0.036, 0.085, 0.014, at=(-0.13, 0.0, 0.19)), box(0.024, 0.032, 0.012, at=(-0.153, 0.0, 0.192))]) | polymer()
+
+# ================= BARREL & MUZZLE =================
+barrel = cyl(0.0125, 0.39, 24, axis="x", at=(0.36, 0, 0.136)) | steel()
+barrel_nut = cyl(0.024, 0.036, 20, axis="x", at=(0.222, 0, 0.136)) | steel()
+gas_block = box(0.05, 0.042, 0.052, at=(0.45, 0, 0.146)) | bevel(vertical, 0.006, segs=2) | steel()
+_muzzle_raw = cyl(0.021, 0.09, 24, axis="x", at=(0.598, 0, 0.136))
+_muzzle_ports = [box(0.012, 0.07, 0.024, at=(0.575 + i * 0.018, 0, 0.136)) for i in range(4)]
+muzzle = _muzzle_raw | cut(_muzzle_ports) | darksteel()
+muzzle_tip = cyl(0.025, 0.022, 24, axis="x", at=(0.648, 0, 0.136)) | darksteel()
+
+# ================= HANDGUARD =================
+_hg_p = fillet2d([(0.218,0.105,0.01),(0.505,0.105,0.01),(0.52,0.118,0.008),(0.52,0.168,0.008),(0.50,0.181,0.01),(0.218,0.181,0.004)], segs=4)
+_hg_raw = extrude2d(_hg_p, -0.033, 0.033, plane="xz")
+_hg_cuts = [box(0.044, 0.09, 0.014, at=(0.268 + i * 0.06, 0, 0.142)) for i in range(4)] + [box(0.044, 0.09, 0.012, at=(0.268 + i * 0.06, 0, 0.166)) for i in range(4)]
+handguard = _hg_raw | cut(_hg_cuts) | bevel(vertical, 0.006, segs=2) | fde()
+_hg_rail = box(0.29, 0.024, 0.011, at=(0.365, 0, 0.185)) | bevel(vertical, 0.002, segs=1) | fde()
+_hg_teeth_raw = union([box(0.008, 0.026, 0.007, at=(0.232 + i * 0.0165, 0, 0.193)) for i in range(17)])
+_hg_teeth = _hg_teeth_raw | steel()
+_fg_p = fillet2d([(0.36,0.108,0.012),(0.43,0.108,0.012),(0.458,0.066,0.018),(0.422,0.045,0.016),(0.385,0.085,0.018)], segs=6)
+foregrip = extrude2d(_fg_p, -0.021, 0.021, plane="xz") | bevel(vertical, 0.006, segs=2) | polymer()
+_fg_ridges_raw = union([box(0.01, 0.045, 0.007, at=(0.394 + i * 0.012, 0, 0.066 + i * 0.006)) | rot(0, 35, 0) for i in range(4)])
+_fg_ridges = _fg_ridges_raw | rubber()
+light_body = cyl(0.021, 0.082, 20, axis="x", at=(0.447, -0.052, 0.116)) | mat("anodized", color=(0.055, 0.06, 0.065), metallic=0.8, roughness=0.34)
+light_head = cyl(0.027, 0.026, 20, axis="x", at=(0.499, -0.052, 0.116)) | mat("anodized", color=(0.055, 0.06, 0.065), metallic=0.8, roughness=0.34)
+light_lens = cyl(0.023, 0.007, 20, axis="x", at=(0.514, -0.052, 0.116)) | mat("light_lens", color=(0.82, 0.9, 0.95), metallic=0.3, roughness=0.1, emissive=(0.6, 0.7, 0.8))
+light_mount = box(0.042, 0.036, 0.026, at=(0.452, -0.034, 0.116)) | steel()
+
+# ================= STOCK =================
+_stock_p = fillet2d([(-0.165,0.102,0.008),(-0.26,0.102,0.01),(-0.42,0.075,0.016),(-0.445,0.06,0.012),(-0.445,0.168,0.014),(-0.405,0.178,0.014),(-0.25,0.165,0.012),(-0.165,0.168,0.008)], segs=6)
+_stock_raw = extrude2d(_stock_p, -0.025, 0.025, plane="xz")
+_stock_hole = extrude2d(fillet2d([(-0.30,0.115,0.015),(-0.38,0.11,0.015),(-0.40,0.142,0.012),(-0.31,0.15,0.014)], segs=5), -0.06, 0.06, plane="xz")
+stock = _stock_raw | cut(_stock_hole) | bevel(vertical, 0.007, segs=2) | fde()
+_stock_tube = cyl(0.023, 0.22, 20, axis="x", at=(-0.235, 0, 0.13)) | polymer()
+_butt_p = fillet2d([(-0.464,0.052,0.012),(-0.442,0.052,0.008),(-0.442,0.176,0.008),(-0.464,0.176,0.012)], segs=5)
+buttpad = extrude2d(_butt_p, -0.032, 0.032, plane="xz") | bevel(vertical, 0.005, segs=2) | rubber()
+_cheek_p = fillet2d([(-0.40,0.178,0.01),(-0.24,0.172,0.01),(-0.22,0.19,0.01),(-0.39,0.198,0.012)], segs=5)
+cheekpad = extrude2d(_cheek_p, -0.023, 0.023, plane="xz") | bevel(vertical, 0.005, segs=2) | rubber()
+_sling = torus(0.014, 0.0035, segs=16, rings=8) | rot(90, 0, 0) | move(-0.425, 0.033, 0.085) | steel()
+
+# ================= GRIP / TRIGGER =================
+_grip_side = fillet2d([(-0.165,0.098,0.012),(-0.09,0.098,0.012),(-0.075,0.03,0.02),(-0.10,-0.01,0.02),(-0.155,-0.012,0.02),(-0.18,0.035,0.018)], segs=6)
+grip = extrude2d(_grip_side, -0.021, 0.021, plane="xz") | bevel(vertical, 0.006, segs=2) | rubber()
+_grip_panel = extrude2d(fillet2d([(-0.155,0.078,0.008),(-0.105,0.078,0.008),(-0.095,0.032,0.01),(-0.112,0.006,0.012),(-0.148,0.006,0.012),(-0.165,0.038,0.012)], segs=5), -0.0245, 0.0245, plane="xz") | bevel(vertical, 0.004, segs=2) | fde()
+_grip_lines_raw = union([box(0.008, 0.051, 0.004, at=(-0.142 + i * 0.014, 0, 0.024 + i * 0.01)) | rot(0, 20, 0) for i in range(4)])
+_grip_lines = _grip_lines_raw | rubber()
+_guard_outer = fillet2d([(-0.075,0.08,0.01),(-0.005,0.08,0.01),(-0.005,0.07,0.01),(-0.02,0.042,0.018),(-0.065,0.042,0.018),(-0.085,0.068,0.012)], segs=6)
+_guard_inner = fillet2d([(-0.066,0.073,0.008),(-0.014,0.073,0.008),(-0.014,0.064,0.008),(-0.03,0.05,0.012),(-0.057,0.05,0.012),(-0.071,0.066,0.01)], segs=5)
+_guard_raw = extrude2d(_guard_outer, -0.011, 0.011, plane="xz") | cut(extrude2d(_guard_inner, -0.03, 0.03, plane="xz"))
+trigger_guard = _guard_raw | polymer()
+_trigger_raw = extrude2d(fillet2d([(-0.047,0.079,0.004),(-0.036,0.079,0.004),(-0.033,0.055,0.006),(-0.044,0.047,0.008),(-0.052,0.052,0.008)], segs=5), -0.006, 0.006, plane="xz")
+trigger = _trigger_raw | steel()
+selector = union([cyl(0.011, 0.012, 16, axis="y", at=(-0.065, -0.029, 0.092)), box(0.036, 0.008, 0.01, at=(-0.052, -0.036, 0.095)) | rot(0, -15, 0)]) | steel()
+controls = union([box(0.02, 0.012, 0.016, at=(0.04, -0.03, 0.084)), box(0.016, 0.01, 0.03, at=(0.04, 0.03, 0.11))]) | steel()
+
+# ================= MAGAZINE =================
+_mag_side = fillet2d([(0.062,0.095,0.006),(0.138,0.095,0.006),(0.145,-0.03,0.01),(0.155,-0.14,0.01),(0.168,-0.225,0.012),(0.10,-0.225,0.012),(0.085,-0.14,0.01),(0.07,-0.03,0.01)], segs=5)
+_mag_raw = extrude2d(_mag_side, -0.023, 0.023, plane="xz") | polymer()
+_mag_base_raw = box(0.076, 0.052, 0.016, at=(0.134, 0, -0.232)) | rot(0, -5, 0)
+_mag_ribs_raw = union([box(0.062, 0.048, 0.006, at=(0.10 + i * 0.007, 0, 0.04 - i * 0.065)) | rot(0, -3 - i * 1.5, 0) for i in range(4)])
+magazine = union([_mag_raw, _mag_base_raw | fde(), _mag_ribs_raw | polymer()])
+
+# ================= LOW-PROFILE MICRO REFLEX (OPEN TOP) =================
+_ob = (0.04, 0.043, 0.047)
+def optic_body(m) = m | mat("optic_body", color=_ob, metallic=0.6, roughness=0.45)
+optic_base = box(0.072, 0.036, 0.012, at=(0.045, 0, 0.205)) | bevel(vertical, 0.003, segs=2) | optic_body()
+optic_clamp = box(0.03, 0.042, 0.02, at=(0.02, 0.0, 0.203)) | steel()
+optic_post_l = box(0.014, 0.006, 0.03, at=(0.041, -0.018, 0.225)) | optic_body()
+optic_post_r = box(0.014, 0.006, 0.03, at=(0.041, 0.018, 0.225)) | optic_body()
+optic_glass = box(0.003, 0.03, 0.027, at=(0.041, 0, 0.225)) | glass()
+optic_reticle = union([sphere(0.0026, segs=16, rings=8) | move(0.045, 0, 0.225), torus(0.0065, 0.0009, segs=24, rings=6) | rot(0, 90, 0) | move(0.045, 0, 0.225)]) | dot()
+optic_knob = cyl(0.009, 0.012, 16, axis="y", at=(0.045, -0.026, 0.208)) | steel()

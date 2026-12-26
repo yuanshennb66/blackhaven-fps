@@ -1,0 +1,11 @@
+# Dust2 map module: stone staircase, run 4m along +X, width 4m, rise 1.2m (6 steps)
+units("m")
+
+def sand_light(m) = m | mat("d2_sand_light", color=(0.82, 0.68, 0.48), metallic=0.0, roughness=0.9)
+def stone(m) = m | mat("d2_stone", color=(0.55, 0.43, 0.29), metallic=0.0, roughness=0.94)
+
+_steps_p = fillet2d([(0,0,0.01),(4,0,0.01),(4,1.2,0.01),(3.3333,1.2,0.008),(3.3333,1.0,0.008),(2.6667,1.0,0.008),(2.6667,0.8,0.008),(2.0,0.8,0.008),(2.0,0.6,0.008),(1.3333,0.6,0.008),(1.3333,0.4,0.008),(0.6667,0.4,0.008),(0.6667,0.2,0.008),(0,0.2,0.01)], segs=2)
+steps = extrude2d(_steps_p, -2, 2, plane="xz") | sand_light()
+_side_l = box(4.06, 0.14, 1.26, at=(2.03, -2.03, 0.63))
+_side_r = box(4.06, 0.14, 1.26, at=(2.03, 2.03, 0.63))
+sides = union([_side_l, _side_r]) | stone()

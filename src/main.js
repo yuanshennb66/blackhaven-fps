@@ -1,0 +1,409 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import './styles.css';
+import { DEFAULT_SETTINGS, DEFAULT_KEYBINDS, DEFAULT_LOADOUT, QUALITY_PRESETS, MODES } from './config.js';
+import { formatKey } from './utils.js';
+import { World } from './world.js';
+import { Dust2World, loadDustModules } from './dust2.js';
+import { ViewModel } from './viewmodel.js';
+import { Effects } from './effects.js';
+import { AudioEngine } from './audio.js';
+import { UI } from './ui.js';
+import { Input } from './input.js';
+import { Game } from './game.js';
+
+const STORAGE_KEY = 'blackhaven_settings_v1';
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        ...DEFAULT_SETTINGS,
+        ...parsed,
+        keybinds: { ...DEFAULT_KEYBINDS, ...(parsed.keybinds || {}) },
+        loadout: { ...DEFAULT_LOADOUT, ...(parsed.loadout || {}) },
+      };
+    }
+  } catch (e) { /* ignore */ }
+  return { ...DEFAULT_SETTINGS, keybinds: { ...DEFAULT_KEYBINDS }, loadout: { ...DEFAULT_LOADOUT } };
+}
+
+function saveSettings(s) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) { /* ignore */ }
+}
+
+function fatalError(msg) {
+  const el = document.getElementById('fatal-error');
+  if (el) {
+    el.textContent = `启动失败\n\n${msg}\n\n请刷新页面重试，或更换支持 WebGL 2 的现代浏览器（Chrome / Edge / Safari）。`;
+    el.classList.remove('hidden');
+  }
+  document.getElementById('loading')?.classList.add('hidden');
+}
+
+async function boot() {
+  const canvas = document.getElementById('game-canvas');
+  if (!canvas) return;
+  const ui0 = {
+    setLoading(pct, text) {
+      const fill = document.getElementById('loading-bar-fill');
+      if (fill) fill.style.width = `${pct}%`;
+      const st = document.getElementById('loading-status');
+      if (st && text) st.textContent = text;
+    },
+  };
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas, antialias: true, alpha: false, stencil: false, powerPreference: 'high-performance',
+      preserveDrawingBuffer: false,
+    });
+  } catch (e) {
+    fatalError(`WebGL 初始化失败：${e.message || e}`);
+    return;
+  }
+  renderer.autoClear = false;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const settings = loadSettings();
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.08, 440);
+  camera.rotation.order = 'YXZ';
+
+  const coarse = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+  let touchDetected = coarse;
+  const touchEnabled = () => settings.touchMode === 'on' || (settings.touchMode === 'auto' && touchDetected);
+
+  let quality = QUALITY_PRESETS[settings.quality] || QUALITY_PRESETS.high;
+  let renderScale = 1;
+  const applyPixelRatio = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, quality.pixelRatio);
+    renderer.setPixelRatio(Math.max(0.7, dpr * renderScale));
+  };
+  applyPixelRatio();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  ui0.setLoading(12, '正在搭建黑港基地场景…');
+  await new Promise((r) => setTimeout(r, 30));
+
+  const audio = new AudioEngine();
+  audio.setVolume(settings.volume);
+
+  const baseUrl = import.meta.env.BASE_URL || './';
+  const allWorlds = [];
+  let portWorld;
+  try {
+    portWorld = new World(scene, renderer);
+    allWorlds.push(portWorld);
+  } catch (e) {
+    console.error(e);
+    fatalError(`场景构建失败：${e.message || e}`);
+    return;
+  }
+  let world = portWorld;
+  const worlds = { port: portWorld, dust: null };
+  // 沙二地图（攻防模式）：预加载 sculta 模块并拼装
+  try {
+    ui0.setLoading(26, '正在装载沙二地图模块…');
+    await new Promise((r) => setTimeout(r, 16));
+    const dustModules = await loadDustModules(baseUrl, new GLTFLoader());
+    worlds.dust = new Dust2World(scene, renderer, dustModules);
+    worlds.dust.setActive(false);
+    allWorlds.push(worlds.dust);
+  } catch (e) {
+    console.error('[Dust2] load failed', e);
+    worlds.dust = null;
+  }
+
+  const setWorld = (w) => {
+    if (!w) return;
+    for (const k of Object.keys(worlds)) if (worlds[k]) worlds[k].setActive(worlds[k] === w);
+    world = w;
+    scene.fog = new THREE.Fog(w.env.fog, w.env.fogNear, w.env.fogFar);
+    scene.background = new THREE.Color(w.env.bg);
+    if (game) game.setWorld(w);
+    ui.initMinimap(w);
+  };
+
+  ui0.setLoading(42, '正在装载 SCULTA 武器模型…');
+  await new Promise((r) => setTimeout(r, 20));
+
+  const effects = new Effects(scene);
+  let callbacks = {};
+  const ui = new UI(audio, callbacks);
+  ui.setSettings(settings);
+  ui.initMinimap(world);
+
+  const vm = new ViewModel(renderer, audio, {});
+  try {
+    await vm.load(baseUrl);
+  } catch (e) {
+    console.error(e);
+    fatalError(`武器模型加载失败：${e.message || e}\n请确认 assets/models 下的 GLB 文件完整。`);
+    return;
+  }
+
+  ui0.setLoading(76, '正在校准弹道、音效与触控界面…');
+  await new Promise((r) => setTimeout(r, 20));
+
+  const input = new Input();
+  const dom = {
+    joystick: document.getElementById('joystick'),
+    joystickKnob: document.getElementById('joystick-knob'),
+    lookZone: document.getElementById('look-zone'),
+    btnFire: document.getElementById('btn-fire'),
+    btnAds: document.getElementById('btn-ads'),
+    btnJump: document.getElementById('btn-jump'),
+    btnCrouch: document.getElementById('btn-crouch'),
+    btnReload: document.getElementById('btn-reload'),
+    btnInspect: document.getElementById('btn-inspect'),
+    btnKnife: document.getElementById('btn-knife'),
+    btnThrow: document.getElementById('btn-throw'),
+    btnShop: document.getElementById('btn-shop'),
+    btnScore: document.getElementById('btn-score'),
+    btnPause: document.getElementById('btn-pause'),
+    weaponButtons: Array.from(document.querySelectorAll('#mobile-weapon-bar button')),
+  };
+  input.attach(canvas, dom);
+  input.setTouchMode(touchEnabled());
+  input.setBindings(settings.keybinds);
+
+  let game;
+  const refreshQualityLabel = () => {
+    const labels = { high: '高清', balanced: '均衡', low: '流畅' };
+    if (game) game.currentQualityLabel = labels[settings.quality] || '';
+  };
+
+  const applyQuality = () => {
+    quality = QUALITY_PRESETS[settings.quality] || QUALITY_PRESETS.high;
+    renderScale = 1;
+    applyPixelRatio();
+    renderer.shadowMap.enabled = quality.shadows;
+    for (const w of allWorlds) if (w) w.setQuality(quality, renderer);
+    scene.traverse((o) => {
+      if (o.isMesh && o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) { if (m) m.needsUpdate = true; }
+      }
+    });
+    refreshQualityLabel();
+  };
+
+  const applyTouch = () => {
+    const on = touchEnabled();
+    input.setTouchMode(on);
+    ui.setTouchMode(on);
+    const note = document.getElementById('menu-input-note');
+    if (note) note.textContent = on ? '触屏模式已启用 · 左侧摇杆移动 · 右侧滑动瞄准 · 点击开始部署' : '键鼠 / 触屏双端支持 · 点击开始后自动锁定鼠标';
+    if (on) input.exitLock();
+  };
+
+  const applySettings = () => {
+    audio.setVolume(settings.volume);
+    applyQuality();
+    applyTouch();
+  };
+
+  const startMode = (modeId) => {
+    audio.init();
+    audio.setVolume(settings.volume);
+    ui.closeAllModals();
+    const mode = MODES[modeId] || MODES.ffa;
+    // 攻防模式使用沙二地图，其余模式使用黑港地图
+    setWorld(mode.map === 'dust2' && worlds.dust ? worlds.dust : worlds.port);
+    game.startMatch(mode.id);
+    if (!input.touchMode) input.requestLock();
+  };
+
+  const resumeGame = () => {
+    audio.init();
+    ui.closeAllModals();
+    if (game.resume()) {
+      if (!input.touchMode) input.requestLock();
+    }
+  };
+
+  const pauseGame = () => {
+    if (game.state !== 'playing') return;
+    if (ui.anyModalOpen()) return;
+    game.pause();
+  };
+
+  callbacks.onDeploy = (modeId) => startMode(modeId);
+  callbacks.onResume = () => resumeGame();
+  callbacks.onRestart = () => startMode(game.modeId);
+  callbacks.onEndTraining = () => game.endTraining();
+  callbacks.onToMenu = () => {
+    ui.closeAllModals();
+    ui.hidePause();
+    ui.hideResults();
+    input.exitLock();
+    setWorld(worlds.port);
+    game.enterMenu();
+  };
+  callbacks.onShopBuy = (kind, id) => game.buyItem(kind, id);
+  callbacks.onShopClose = () => {
+    if (!input.touchMode) input.requestLock();
+  };
+  callbacks.onLoadoutChange = (partial) => {
+    settings.loadout = { ...DEFAULT_LOADOUT, ...(settings.loadout || {}), ...(partial || {}) };
+    saveSettings(settings);
+    ui.setSettings(settings);
+    if (game && (game.state === 'menu' || game.state === 'ended')) {
+      game.loadout = game._sanitizeLoadout(settings.loadout);
+    }
+  };
+  callbacks.onPauseRequest = () => pauseGame();
+  callbacks.onToggleMute = () => {
+    audio.setMuted(!audio.muted);
+    if (game.state === 'playing') ui.showKillToast(audio.muted ? '已静音' : '声音开启', `按 ${formatKey(settings.keybinds.mute)} 切换静音`, 'streak');
+  };
+  callbacks.onTouchDetected = () => {
+    if (!touchDetected) {
+      touchDetected = true;
+      if (settings.touchMode === 'auto') applyTouch();
+    }
+  };
+  callbacks.onSettingsChange = (newSettings) => {
+    const prevTouch = settings.touchMode;
+    const prevQuality = settings.quality;
+    Object.assign(settings, newSettings);
+    settings.keybinds = { ...DEFAULT_KEYBINDS, ...(settings.keybinds || {}) };
+    input.setBindings(settings.keybinds);
+    saveSettings(settings);
+    ui.setSettings(settings);
+    audio.setVolume(settings.volume);
+    if (settings.quality !== prevQuality) applyQuality();
+    if (settings.touchMode !== prevTouch) applyTouch();
+  };
+  callbacks.onResetTraining = () => {
+    game.resetTraining();
+    resumeGame();
+  };
+  callbacks.onSettingsClose = () => {};
+  callbacks.onWeaponPreview = () => {};
+  callbacks.onModeChange = () => {};
+
+  input.onEscape = () => {
+    if (game.state === 'shop') {
+      game.closeShop();
+      return;
+    }
+    if (ui.anyModalOpen()) {
+      ui.closeAllModals();
+      return;
+    }
+    if (game.state === 'playing') pauseGame();
+    else if (game.state === 'paused') resumeGame();
+  };
+  input.onPointerUnlock = () => {
+    if (game.state === 'playing' && !input.touchMode && !ui.anyModalOpen()) {
+      game.pause();
+    }
+  };
+
+  game = new Game({
+    renderer, camera, world, vm, effects, audio, ui, input, settings,
+    callbacks: {},
+  });
+  ui.game = game;
+  // 将主流程回调注入 Game 需要的转发
+  game.callbacks = callbacks;
+
+  // 画布点击重新锁定鼠标（部分浏览器需要手势）
+  canvas.addEventListener('click', () => {
+    if (game.state === 'playing' && !input.touchMode && !input.pointerLocked) input.requestLock();
+  });
+  window.addEventListener('pointerdown', () => { audio.init(); audio.setVolume(settings.volume); }, { once: true });
+
+  window.addEventListener('resize', () => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    vm.resize(w / h);
+    renderer.setSize(w, h);
+  });
+
+  applySettings();
+  refreshQualityLabel();
+  game.enterMenu();
+
+  // ================= 主循环 =================
+  let last = performance.now();
+  let fpsSmooth = 60;
+  let adaptTimer = 0;
+  let adaptFrames = 0;
+  let adaptAccum = 0;
+  let running = true;
+
+  const frame = (now) => {
+    if (!running) return;
+    requestAnimationFrame(frame);
+    const rawDt = (now - last) / 1000;
+    last = now;
+    const dt = Math.min(0.05, Math.max(0.0001, rawDt));
+    fpsSmooth = fpsSmooth * 0.92 + (1 / dt) * 0.08;
+    game.fps = fpsSmooth;
+
+    // 自适应分辨率：持续低帧率时降低内部渲染分辨率
+    adaptTimer += rawDt;
+    adaptFrames++;
+    adaptAccum += rawDt;
+    if (adaptTimer > 2.4) {
+      const avgFps = adaptFrames / Math.max(0.001, adaptAccum);
+      if (avgFps < 44 && renderScale > 0.7 && settings.quality !== 'low') {
+        renderScale = Math.max(0.7, renderScale - 0.12);
+        applyPixelRatio();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      } else if (avgFps > 57 && renderScale < 1 && settings.quality === 'high') {
+        renderScale = Math.min(1, renderScale + 0.04);
+        applyPixelRatio();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+      adaptTimer = 0;
+      adaptFrames = 0;
+      adaptAccum = 0;
+    }
+
+    game.update(dt);
+    game.render();
+  };
+
+  // 预热一帧再隐藏加载层
+  game.update(0.016);
+  game.render();
+  ui0.setLoading(100, '链路就绪 · 欢迎来到黑港');
+  await new Promise((r) => setTimeout(r, 180));
+  ui.hideLoading();
+  last = performance.now();
+  requestAnimationFrame(frame);
+
+  // 调试 / 自动化测试接口
+  window.__BH__ = {
+    game, worlds, setWorld, vm, input, ui, audio, renderer, camera, scene, effects, settings,
+    startMode, pauseGame, resumeGame, applySettings,
+    get world() { return world; },
+    get state() { return game.state; },
+    THREE,
+  };
+}
+
+window.addEventListener('error', (e) => {
+  console.error('[Blackhaven]', e.error || e.message);
+});
+window.addEventListener('unhandledrejection', (e) => {
+  console.error('[Blackhaven] unhandled', e.reason);
+});
+
+boot().catch((e) => {
+  console.error(e);
+  fatalError(e && e.stack ? e.stack : String(e));
+});

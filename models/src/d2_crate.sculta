@@ -1,0 +1,18 @@
+# Dust2 map module: wooden crate 1.4m cube (origin center, ground z=0)
+units("m")
+
+def wood(m) = m | mat("d2_crate_wood", color=(0.52, 0.35, 0.17), metallic=0.0, roughness=0.84)
+def wood_dark(m) = m | mat("d2_wood_dark", color=(0.27, 0.17, 0.08), metallic=0.0, roughness=0.86)
+def iron(m) = m | mat("d2_iron", color=(0.14, 0.14, 0.15), metallic=0.7, roughness=0.5)
+
+_body = box(1.32, 1.32, 1.32, at=(0, 0, 0.66))
+crate_body = _body | wood()
+_posts = union([box(0.14, 0.14, 1.4, at=(sx * 0.64, sy * 0.64, 0.7)) for sx in (-1, 1) for sy in (-1, 1)])
+crate_posts = _posts | wood_dark()
+_x_rails = union([box(1.4, 0.14, 0.14, at=(0, sy * 0.64, z)) for sy in (-1, 1) for z in (0.08, 1.32)])
+_y_rails = union([box(0.14, 1.4, 0.14, at=(sx * 0.64, 0, z)) for sx in (-1, 1) for z in (0.08, 1.32)])
+crate_rails = union([_x_rails, _y_rails]) | wood_dark()
+_braces = union([box(1.72, 0.06, 0.13, at=(0, sy * 0.68, 0.7)) | rot(0, 45 * sy, 0) for sy in (-1, 1)] + [box(0.06, 1.72, 0.13, at=(sx * 0.68, 0, 0.7)) | rot(45 * sx, 0, 0) for sx in (-1, 1)])
+crate_braces = _braces | wood_dark()
+_plate = box(0.34, 0.04, 0.24, at=(0, -0.69, 0.7))
+crate_plate = _plate | iron()

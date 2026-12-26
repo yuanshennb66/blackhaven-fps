@@ -1,0 +1,35 @@
+# Assault dagger (double-edged stiletto) — blade +X, width Y. Units: meters.
+units("m")
+
+def blade_steel(m) = m | mat("dag_blade", color=(0.12, 0.13, 0.15), metallic=0.94, roughness=0.24)
+def edge_steel(m) = m | mat("dag_edge", color=(0.78, 0.8, 0.84), metallic=0.98, roughness=0.12)
+def guard_steel(m) = m | mat("dag_guard", color=(0.05, 0.055, 0.065), metallic=0.88, roughness=0.32)
+def grip(m) = m | mat("dag_grip", color=(0.028, 0.03, 0.035), metallic=0.1, roughness=0.86)
+def accent(m) = m | mat("dag_accent", color=(0.86, 0.42, 0.12), metallic=0.35, roughness=0.4)
+
+# ================= DOUBLE-EDGED BLADE =================
+_blade_p = fillet2d([(0.02,0.024,0.004),(0.17,0.024,0.006),(0.21,0.016,0.02),(0.28,0.0,0.003),(0.21,-0.016,0.02),(0.17,-0.024,0.006),(0.02,-0.024,0.004)], segs=6)
+_blade_raw = extrude2d(_blade_p, -0.0042, 0.0042, plane="xz")
+_fuller = extrude2d(slot2d(0.115, 0.007, at=(0.1, 0.0)), -0.01, 0.01, plane="xz")
+blade = _blade_raw | cut(_fuller) | blade_steel()
+_edge_t = fillet2d([(0.03,0.017,0.001),(0.17,0.017,0.002),(0.212,0.011,0.004),(0.275,0.0,0.001),(0.212,0.02,0.004),(0.17,0.028,0.004),(0.03,0.028,0.002)], segs=6)
+_edge_b = fillet2d([(0.03,-0.017,0.001),(0.17,-0.017,0.002),(0.212,-0.011,0.004),(0.275,0.0,0.001),(0.212,-0.02,0.004),(0.17,-0.028,0.004),(0.03,-0.028,0.002)], segs=6)
+edges = union([extrude2d(_edge_t, -0.0046, 0.0046, plane="xz"), extrude2d(_edge_b, -0.0046, 0.0046, plane="xz")]) | edge_steel()
+
+# ================= CROSSGUARD =================
+_guard_raw = box(0.024, 0.08, 0.02, at=(0.012, 0, 0.0)) | bevel(vertical, 0.004, segs=2)
+guard = _guard_raw | guard_steel()
+_guard_tip = box(0.012, 0.022, 0.016, at=(0.012, 0.0, 0.0)) | accent()
+
+# ================= GRIP =================
+_grip_p = fillet2d([(-0.138,0.02,0.012),(-0.022,0.022,0.008),(-0.012,0.014,0.006),(-0.012,-0.014,0.006),(-0.022,-0.022,0.008),(-0.138,-0.02,0.012)], segs=6)
+grip_part = extrude2d(_grip_p, -0.015, 0.015, plane="xz") | bevel(vertical, 0.004, segs=2) | grip()
+_ribs_raw = union([box(0.012, 0.034, 0.054, at=(-0.122 + i * 0.022, 0, 0)) | bevel(vertical, 0.003, segs=1) for i in range(5)])
+ribs = _ribs_raw | guard_steel()
+_pommel_raw = box(0.018, 0.038, 0.05, at=(-0.146, 0, 0.0)) | bevel(vertical, 0.004, segs=2)
+pommel = _pommel_raw | guard_steel()
+_ring_raw = torus(0.015, 0.004, segs=20, rings=8) | rot(90, 0, 0)
+lanyard_ring = _ring_raw | move(-0.17, 0, 0.0) | edge_steel()
+_marker_l = cyl(0.004, 0.004, 14, axis="y", at=(-0.03, -0.016, 0.012)) | accent()
+_marker_r = cyl(0.004, 0.004, 14, axis="y", at=(-0.03, 0.016, 0.012)) | accent()
+markers = union([_marker_l, _marker_r])

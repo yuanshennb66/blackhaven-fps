@@ -1,0 +1,15 @@
+# Dust2 map module: bombsite platform 8m x 6m x 1.02m (origin center, ground z=0)
+units("m")
+
+def sand(m) = m | mat("d2_sand", color=(0.72, 0.56, 0.36), metallic=0.0, roughness=0.92)
+def stone(m) = m | mat("d2_stone", color=(0.55, 0.43, 0.29), metallic=0.0, roughness=0.94)
+def trim(m) = m | mat("d2_trim", color=(0.86, 0.76, 0.58), metallic=0.0, roughness=0.86)
+
+_base = box(8, 6, 0.88, at=(0, 0, 0.44))
+platform_base = _base | sand()
+_top = box(8.16, 6.16, 0.12, at=(0, 0, 0.94))
+platform_top = _top | trim()
+_band = box(8.08, 6.08, 0.24, at=(0, 0, 0.24))
+platform_band = _band | stone()
+_tiles = union([box(1.5, 1.5, 0.03, at=(x, y, 1.005)) for x in (-3, -1, 1, 3) for y in (-2, 0, 2)])
+platform_tiles = _tiles | stone()

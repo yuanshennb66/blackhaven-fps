@@ -1,0 +1,53 @@
+# Nightblade tactical knife — blade +X, edge -Z, width Y. Units: meters.
+units("m")
+
+def blade_steel(m) = m | mat("blade_steel", color=(0.16, 0.17, 0.19), metallic=0.92, roughness=0.26)
+def edge_steel(m) = m | mat("blade_edge", color=(0.62, 0.65, 0.7), metallic=0.98, roughness=0.16)
+def guard_steel(m) = m | mat("knife_guard", color=(0.055, 0.06, 0.07), metallic=0.88, roughness=0.34)
+def handle(m) = m | mat("knife_handle", color=(0.028, 0.03, 0.034), metallic=0.08, roughness=0.86)
+def inlay(m) = m | mat("knife_inlay", color=(0.45, 0.35, 0.21), metallic=0.2, roughness=0.6)
+
+# ================= BLADE =================
+_blade_p = fillet2d([(0.02,0.034,0.002),(0.148,0.034,0.002),(0.178,0.026,0.02),(0.248,-0.008,0.002),(0.222,-0.024,0.012),(0.15,-0.033,0.03),(0.02,-0.029,0.003)], segs=6)
+_blade_raw = extrude2d(_blade_p, -0.0042, 0.0042, plane="xz")
+# Fuller groove and spine jimping
+_fuller3 = extrude2d(slot2d(0.088, 0.011, at=(0.092, 0.008)), -0.01, 0.01, plane="xz")
+_jimp = [box(0.006, 0.014, 0.007, at=(0.034 + i * 0.011, 0, 0.036)) for i in range(7)]
+blade = _blade_raw | cut(_fuller3) | cut(_jimp) | blade_steel()
+
+# Bright cutting edge strip overlapping the lower bevel
+_edge_p = fillet2d([(0.02,-0.0255,0.001),(0.15,-0.0295,0.001),(0.222,-0.0215,0.001),(0.249,-0.009,0.001),(0.222,-0.0265,0.008),(0.15,-0.035,0.02),(0.02,-0.031,0.002)], segs=6)
+edge = extrude2d(_edge_p, -0.0047, 0.0047, plane="xz") | edge_steel()
+
+# ================= GUARD =================
+_guard_raw = box(0.02, 0.044, 0.092, at=(0.014, 0, 0.002)) | bevel(vertical, 0.004, segs=2)
+guard = _guard_raw | guard_steel()
+_guard_screw = cyl(0.006, 0.05, 16, axis="y", at=(0.014, 0, 0.004)) | edge_steel()
+
+# ================= HANDLE =================
+_handle_p = fillet2d([(-0.14,0.024,0.012),(-0.012,0.026,0.01),(-0.004,0.014,0.008),(-0.004,-0.014,0.008),(-0.012,-0.026,0.01),(-0.14,-0.024,0.012)], segs=6)
+_handle_raw = extrude2d(_handle_p, -0.0145, 0.0145, plane="xz")
+_ribs_raw = union([box(0.012, 0.032, 0.056, at=(-0.125 + i * 0.022, 0, 0)) | bevel(vertical, 0.003, segs=1) for i in range(5)])
+_handle_full = union([_handle_raw | handle(), _ribs_raw | handle()])
+handle_part = _handle_full
+
+# Tan inlay strips on both sides
+_inlay_l = box(0.088, 0.003, 0.012, at=(-0.072, -0.017, 0.0)) | bevel(vertical, 0.002, segs=1) | inlay()
+_inlay_r = box(0.088, 0.003, 0.012, at=(-0.072, 0.017, 0.0)) | bevel(vertical, 0.002, segs=1) | inlay()
+inlays = union([_inlay_l, _inlay_r])
+
+# Pins
+_pins_raw = union([cyl(0.0055, 0.036, 16, axis="y", at=(-0.105, 0, 0.0)), cyl(0.0055, 0.036, 16, axis="y", at=(-0.038, 0, 0.0))])
+pins = _pins_raw | edge_steel()
+
+# Pommel + lanyard ring
+_pommel_raw = box(0.016, 0.038, 0.054, at=(-0.146, 0, 0)) | bevel(vertical, 0.004, segs=2)
+pommel = _pommel_raw | guard_steel()
+_ring_raw = torus(0.019, 0.005, segs=24, rings=8) | rot(90, 0, 0)
+lanyard_ring = _ring_raw | move(-0.172, 0, 0) | guard_steel()
+
+# ================= JIMPING / DECOR =================
+# Small tan dot marker near guard
+_marker_l = cyl(0.004, 0.003, 14, axis="y", at=(-0.022, -0.018, 0.014)) | inlay()
+_marker_r = cyl(0.004, 0.003, 14, axis="y", at=(-0.022, 0.018, 0.014)) | inlay()
+markers = union([_marker_l, _marker_r])

@@ -1,0 +1,21 @@
+# Dust2 map module: closed wooden double doors 3.9m x 0.34m x 3.1m (origin center, ground z=0)
+units("m")
+
+def wood(m) = m | mat("d2_wood", color=(0.42, 0.27, 0.12), metallic=0.0, roughness=0.82)
+def iron(m) = m | mat("d2_iron", color=(0.14, 0.14, 0.15), metallic=0.7, roughness=0.5)
+def stone(m) = m | mat("d2_stone", color=(0.55, 0.43, 0.29), metallic=0.0, roughness=0.94)
+
+_panel_l = box(1.5, 0.12, 2.86, at=(-0.78, 0, 1.47))
+_panel_r = box(1.5, 0.12, 2.86, at=(0.78, 0, 1.47))
+panels = union([_panel_l, _panel_r]) | wood()
+_straps = [box(1.5, 0.17, 0.16, at=(s * 0.78, 0, z)) for s in (-1, 1) for z in (0.45, 1.47, 2.5)] + [box(0.14, 0.17, 2.8, at=(s * 1.46, 0, 1.47)) for s in (-1, 1)] + [box(0.14, 0.17, 2.8, at=(s * 0.08, 0, 1.47)) for s in (-1, 1)]
+straps = union(_straps) | iron()
+_handles = [torus(0.09, 0.018, segs=18, rings=6) | rot(90, 0, 0) | move(s * 0.24, -0.1, 1.42) for s in (-1, 1)]
+handles = union(_handles) | iron()
+_studs = [sphere(0.035, segs=10, rings=6) | move(s * (0.35 + i * 0.35), -0.075, 0.9 + j * 0.9) for s in (-1, 1) for i in range(3) for j in range(3)]
+studs = union(_studs) | iron()
+_post_l = box(0.18, 0.34, 3.1, at=(-1.78, 0, 1.55))
+_post_r = box(0.18, 0.34, 3.1, at=(1.78, 0, 1.55))
+posts = union([_post_l, _post_r]) | stone()
+_lintel = box(3.74, 0.3, 0.18, at=(0, 0, 3.02))
+lintel = _lintel | stone()

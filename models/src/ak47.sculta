@@ -1,0 +1,79 @@
+# AK-47 assault rifle — barrel +X, up +Z, width Y. Units: meters.
+units("m")
+
+def steel(m) = m | mat("ak_steel", color=(0.09, 0.095, 0.105), metallic=0.86, roughness=0.34)
+def darksteel(m) = m | mat("ak_black", color=(0.035, 0.038, 0.042), metallic=0.72, roughness=0.42)
+def wood(m) = m | mat("ak_wood", color=(0.43, 0.22, 0.085), metallic=0.02, roughness=0.5)
+def wooddark(m) = m | mat("ak_wood_dark", color=(0.32, 0.16, 0.06), metallic=0.02, roughness=0.56)
+def bakelite(m) = m | mat("ak_bakelite", color=(0.34, 0.15, 0.055), metallic=0.04, roughness=0.46)
+def rubber(m) = m | mat("ak_rubber", color=(0.015, 0.016, 0.018), metallic=0.0, roughness=0.93)
+
+# ================= RECEIVER =================
+_recv_p = fillet2d([(-0.135,0.085,0.008),(0.215,0.085,0.006),(0.225,0.1,0.006),(0.225,0.165,0.006),(0.2,0.178,0.008),(-0.115,0.178,0.008),(-0.14,0.16,0.01)], segs=5)
+_recv_raw = extrude2d(_recv_p, -0.027, 0.027, plane="xz")
+_ejection = box(0.07, 0.08, 0.024, at=(0.1, 0.0, 0.15))
+bolt = box(0.06, 0.03, 0.016, at=(0.1, 0.0, 0.15)) | mat("ak_bolt", color=(0.46, 0.47, 0.48), metallic=0.95, roughness=0.22)
+receiver = _recv_raw | cut(_ejection) | bevel(vertical, 0.004, segs=2) | steel()
+_dust = box(0.28, 0.038, 0.016, at=(0.04, 0, 0.184)) | bevel(vertical, 0.006, segs=2) | steel()
+_charge = union([box(0.03, 0.03, 0.016, at=(0.12, 0.038, 0.16)), box(0.016, 0.03, 0.024, at=(0.125, 0.05, 0.16))]) | steel()
+
+_lower_p = fillet2d([(-0.135,0.062,0.008),(0.17,0.062,0.006),(0.18,0.075,0.006),(0.18,0.09,0.006),(-0.135,0.09,0.006)], segs=4)
+_lower_raw = extrude2d(_lower_p, -0.024, 0.024, plane="xz")
+_lower_cut = box(0.08, 0.08, 0.03, at=(0.095, 0, 0.05))
+lower = _lower_raw | cut(_lower_cut) | bevel(vertical, 0.003, segs=2) | darksteel()
+magwell = box(0.094, 0.056, 0.026, at=(0.095, 0, 0.068)) | bevel(vertical, 0.005, segs=2) | darksteel()
+
+# ================= BARREL / GAS SYSTEM =================
+barrel = cyl(0.011, 0.44, 24, axis="x", at=(0.42, 0, 0.14)) | steel()
+barrel_collar = cyl(0.02, 0.03, 20, axis="x", at=(0.235, 0, 0.14)) | darksteel()
+gas_tube = cyl(0.0115, 0.26, 20, axis="x", at=(0.33, 0, 0.174)) | darksteel()
+gas_block = box(0.05, 0.038, 0.072, at=(0.49, 0, 0.16)) | bevel(vertical, 0.006, segs=2) | steel()
+gas_port = cyl(0.014, 0.044, 18, axis="x", at=(0.518, 0, 0.174)) | steel()
+_brake_raw = cyl(0.017, 0.062, 24, axis="x", at=(0.655, 0, 0.14))
+_brake_cut = box(0.03, 0.05, 0.014, at=(0.66, 0, 0.15))
+muzzle_brake = _brake_raw | cut(_brake_cut) | darksteel()
+cleaning_rod = cyl(0.0045, 0.34, 12, axis="x", at=(0.43, 0, 0.122)) | steel()
+
+# ================= HANDGUARD (WOOD) =================
+_hg_p = fillet2d([(0.228,0.088,0.01),(0.42,0.088,0.01),(0.432,0.1,0.008),(0.432,0.156,0.008),(0.418,0.168,0.01),(0.228,0.168,0.008)], segs=5)
+handguard = extrude2d(_hg_p, -0.032, 0.032, plane="xz") | bevel(vertical, 0.009, segs=2) | wood()
+_hg_upper_p = fillet2d([(0.238,0.164,0.01),(0.402,0.164,0.01),(0.41,0.178,0.008),(0.398,0.198,0.01),(0.24,0.198,0.01)], segs=5)
+handguard_upper = extrude2d(_hg_upper_p, -0.022, 0.022, plane="xz") | bevel(vertical, 0.008, segs=2) | wooddark()
+_hg_ring = box(0.022, 0.07, 0.09, at=(0.228, 0, 0.132)) | bevel(vertical, 0.004, segs=1) | steel()
+_hg_ring2 = box(0.02, 0.07, 0.09, at=(0.425, 0, 0.132)) | bevel(vertical, 0.004, segs=1) | steel()
+
+# ================= STOCK =================
+_stock_p = fillet2d([(-0.145,0.075,0.008),(-0.25,0.086,0.012),(-0.41,0.06,0.016),(-0.43,0.05,0.012),(-0.43,0.155,0.014),(-0.39,0.168,0.014),(-0.25,0.16,0.012),(-0.145,0.17,0.008)], segs=6)
+_stock_raw = extrude2d(_stock_p, -0.022, 0.022, plane="xz")
+_stock_hole = extrude2d(fillet2d([(-0.3,0.102,0.014),(-0.375,0.096,0.014),(-0.395,0.126,0.012),(-0.31,0.136,0.014)], segs=5), -0.06, 0.06, plane="xz")
+stock = _stock_raw | cut(_stock_hole) | bevel(vertical, 0.007, segs=2) | wood()
+_butt_p = fillet2d([(-0.448,0.046,0.012),(-0.428,0.046,0.008),(-0.428,0.16,0.008),(-0.448,0.16,0.012)], segs=5)
+buttpad = extrude2d(_butt_p, -0.027, 0.027, plane="xz") | bevel(vertical, 0.004, segs=2) | rubber()
+_sling = torus(0.014, 0.0035, segs=16, rings=8) | rot(90, 0, 0) | move(-0.4, 0.026, 0.085) | steel()
+
+# ================= GRIP / TRIGGER =================
+_grip_side = fillet2d([(-0.15,0.085,0.012),(-0.08,0.085,0.012),(-0.062,0.028,0.018),(-0.085,-0.018,0.02),(-0.135,-0.02,0.02),(-0.16,0.028,0.016)], segs=6)
+grip = extrude2d(_grip_side, -0.02, 0.02, plane="xz") | bevel(vertical, 0.006, segs=2) | bakelite()
+_grip_lines_raw = union([box(0.007, 0.048, 0.005, at=(-0.118 + i * 0.014, 0, 0.012 + i * 0.01)) | rot(0, 20, 0) for i in range(4)])
+grip_lines = _grip_lines_raw | rubber()
+_guard_outer = fillet2d([(-0.07,0.066,0.008),(0.012,0.066,0.008),(0.012,0.056,0.008),(-0.004,0.028,0.016),(-0.05,0.028,0.016),(-0.076,0.052,0.01)], segs=6)
+_guard_inner = fillet2d([(-0.06,0.06,0.007),(0.002,0.06,0.007),(0.002,0.052,0.007),(-0.012,0.036,0.012),(-0.042,0.036,0.012),(-0.064,0.052,0.009)], segs=5)
+trigger_guard = extrude2d(_guard_outer, -0.011, 0.011, plane="xz") | cut(extrude2d(_guard_inner, -0.03, 0.03, plane="xz")) | darksteel()
+_trigger_raw = extrude2d(fillet2d([(-0.036,0.064,0.004),(-0.025,0.064,0.004),(-0.021,0.042,0.006),(-0.033,0.034,0.008),(-0.043,0.038,0.008)], segs=5), -0.006, 0.006, plane="xz")
+trigger = _trigger_raw | steel()
+selector = union([cyl(0.012, 0.012, 16, axis="y", at=(-0.075, -0.031, 0.105)), box(0.05, 0.008, 0.012, at=(-0.05, -0.037, 0.108)) | rot(0, -12, 0)]) | steel()
+
+# ================= BANANA MAGAZINE =================
+_mag_p = fillet2d([(0.07,0.105,0.006),(0.145,0.105,0.006),(0.155,0.01,0.012),(0.185,-0.09,0.014),(0.232,-0.18,0.014),(0.3,-0.245,0.012),(0.272,-0.285,0.01),(0.205,-0.225,0.014),(0.155,-0.13,0.014),(0.112,-0.035,0.012),(0.068,0.045,0.008)], segs=6)
+_mag_raw = extrude2d(_mag_p, -0.021, 0.021, plane="xz")
+magazine = _mag_raw | steel()
+
+# ================= IRON SIGHTS (LOW PROFILE) =================
+_rear_base = box(0.07, 0.032, 0.014, at=(0.25, 0, 0.19)) | bevel(vertical, 0.004, segs=1) | steel()
+_rear_leaf = union([box(0.085, 0.03, 0.007, at=(0.256, 0, 0.209)) | rot(0, -4, 0), box(0.02, 0.008, 0.012, at=(0.222, -0.01, 0.216)), box(0.02, 0.008, 0.012, at=(0.222, 0.01, 0.216))]) | steel()
+rear_sight = union([_rear_base, _rear_leaf])
+_fs_base = box(0.042, 0.028, 0.052, at=(0.585, 0, 0.168)) | bevel(vertical, 0.005, segs=2) | steel()
+_fs_ear_l = box(0.02, 0.006, 0.05, at=(0.585, -0.017, 0.216)) | steel()
+_fs_ear_r = box(0.02, 0.006, 0.05, at=(0.585, 0.017, 0.216)) | steel()
+_fs_post = box(0.008, 0.007, 0.022, at=(0.585, 0, 0.205)) | darksteel()
+front_sight = union([_fs_base, _fs_ear_l, _fs_ear_r, _fs_post])

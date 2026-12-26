@@ -1,0 +1,80 @@
+# P9 "Enforcer" tactical pistol — barrel +X, up +Z, width Y. Units: meters.
+units("m")
+
+def steel(m) = m | mat("p9_slide", color=(0.14, 0.15, 0.17), metallic=0.88, roughness=0.28)
+def darksteel(m) = m | mat("p9_black", color=(0.045, 0.048, 0.055), metallic=0.82, roughness=0.34)
+def fde(m) = m | mat("p9_frame", color=(0.43, 0.34, 0.22), metallic=0.12, roughness=0.62)
+def polymer(m) = m | mat("p9_polymer", color=(0.03, 0.033, 0.038), metallic=0.08, roughness=0.75)
+def rubber(m) = m | mat("p9_rubber", color=(0.016, 0.018, 0.02), metallic=0.0, roughness=0.93)
+def glass(m) = m | mat("p9_lens", color=(0.24, 0.58, 0.72), metallic=0.0, roughness=0.06, alpha=0.24, transmission=0.7)
+def dot(m) = m | mat("p9_reticle", color=(1.0, 0.18, 0.08), metallic=0.0, roughness=0.2, emissive=(1.0, 0.12, 0.05))
+def tritium(m) = m | mat("p9_tritium", color=(0.5, 1.0, 0.6), metallic=0.0, roughness=0.3, emissive=(0.3, 0.95, 0.45))
+
+# ================= SLIDE =================
+_slide_p = fillet2d([(-0.105,0.088,0.004),(0.112,0.088,0.004),(0.122,0.098,0.004),(0.122,0.122,0.004),(0.105,0.134,0.004),(-0.085,0.134,0.004),(-0.105,0.122,0.005)], segs=4)
+_slide_raw = extrude2d(_slide_p, -0.015, 0.015, plane="xz")
+_ejection = box(0.05, 0.04, 0.016, at=(0.035, 0.0, 0.132))
+_serr_rear = [box(0.004, 0.04, 0.036, at=(-0.092 + i * 0.008, 0, 0.108)) for i in range(6)]
+_serr_front = [box(0.004, 0.04, 0.03, at=(0.076 + i * 0.008, 0, 0.109)) for i in range(4)]
+slide = _slide_raw | cut(_ejection) | cut(_serr_rear) | cut(_serr_front) | steel()
+
+# Barrel / compensator
+chamber = box(0.058, 0.028, 0.02, at=(0.035, 0, 0.124)) | steel() | bevel(vertical, 0.002, segs=1)
+barrel = cyl(0.0105, 0.155, 24, axis="x", at=(0.13, 0, 0.112)) | darksteel()
+barrel_crown = cyl(0.013, 0.018, 24, axis="x", at=(0.205, 0, 0.112)) | steel()
+_comp_raw = cyl(0.014, 0.036, 24, axis="x", at=(0.225, 0, 0.112))
+_comp_ports = [box(0.006, 0.04, 0.012, at=(0.216 + i * 0.01, 0, 0.119)) for i in range(3)]
+compensator = _comp_raw | cut(_comp_ports) | darksteel()
+barrel_bore = cyl(0.007, 0.05, 20, axis="x", at=(0.238, 0, 0.112)) | polymer()
+
+# Rear slide plate + extractor
+slide_cap = box(0.012, 0.03, 0.042, at=(-0.108, 0, 0.111)) | darksteel() | bevel(vertical, 0.003, segs=2)
+_extractor = box(0.032, 0.006, 0.008, at=(0.005, 0.016, 0.127)) | darksteel()
+
+# ================= FRAME + GRIP =================
+# Upper frame with rail and beavertail
+_frame_p = fillet2d([(-0.118,0.068,0.008),(-0.105,0.086,0.004),(0.108,0.086,0.004),(0.115,0.072,0.006),(0.112,0.05,0.006),(0.055,0.046,0.004),(0.02,0.036,0.006),(-0.02,0.04,0.006),(-0.07,0.055,0.008),(-0.12,0.058,0.01)], segs=5)
+frame = extrude2d(_frame_p, -0.0165, 0.0165, plane="xz") | bevel(vertical, 0.003, segs=2) | fde()
+
+# Grip (angled back) with integrated mag well
+_grip_p = fillet2d([(-0.088,0.066,0.01),(0.002,0.066,0.01),(0.006,0.028,0.012),(-0.012,-0.06,0.016),(-0.03,-0.082,0.016),(-0.105,-0.082,0.016),(-0.122,-0.055,0.016),(-0.102,0.0,0.014)], segs=6)
+_grip_raw = extrude2d(_grip_p, -0.0175, 0.0175, plane="xz")
+# Trigger opening cut through the frame/grip upper junction
+_trigger_open = extrude2d(fillet2d([(-0.048,0.068,0.006),(0.03,0.068,0.006),(0.03,0.044,0.006),(0.014,0.016,0.014),(-0.034,0.016,0.014),(-0.056,0.042,0.008)], segs=5), -0.03, 0.03, plane="xz")
+grip = _grip_raw | cut(_trigger_open) | bevel(vertical, 0.004, segs=2) | fde()
+# Grip rubber wrap
+_wrap_p = fillet2d([(-0.107,-0.058,0.012),(-0.03,-0.07,0.012),(-0.014,-0.046,0.014),(-0.032,0.012,0.012),(-0.088,0.012,0.012),(-0.108,-0.02,0.014)], segs=5)
+grip_wrap = extrude2d(_wrap_p, -0.02, 0.02, plane="xz") | rubber() | bevel(vertical, 0.004, segs=2)
+_tex_raw = union([box(0.006, 0.044, 0.006, at=(-0.088 + i * 0.013, 0, -0.048 + i * 0.013)) | rot(0, 22, 0) for i in range(6)])
+grip_tex = _tex_raw | fde()
+# Backstrap / front strap finger grooves
+_backstrap = box(0.012, 0.038, 0.115, at=(-0.108, 0, -0.012)) | rot(0, -16, 0) | rubber() | bevel(vertical, 0.004, segs=2)
+
+# Trigger guard + trigger
+_guard_p = fillet2d([(-0.05,0.068,0.008),(0.034,0.068,0.008),(0.036,0.05,0.008),(0.02,0.018,0.016),(-0.03,0.018,0.016),(-0.058,0.042,0.01)], segs=6)
+_guard_inner = fillet2d([(-0.042,0.061,0.006),(0.025,0.061,0.006),(0.026,0.05,0.006),(0.012,0.028,0.012),(-0.024,0.028,0.012),(-0.048,0.045,0.008)], segs=5)
+trigger_guard = extrude2d(_guard_p, -0.011, 0.011, plane="xz") | cut(extrude2d(_guard_inner, -0.03, 0.03, plane="xz")) | polymer() | bevel(vertical, 0.002, segs=1)
+_trigger_p = fillet2d([(-0.017,0.066,0.004),(-0.007,0.066,0.004),(-0.002,0.046,0.005),(-0.012,0.034,0.007),(-0.022,0.038,0.007)], segs=5)
+trigger = extrude2d(_trigger_p, -0.0055, 0.0055, plane="xz") | darksteel()
+
+# Magazine baseplate + release + slide stop
+mag_base = box(0.094, 0.04, 0.016, at=(-0.068, 0, -0.086)) | rot(0, -14, 0) | polymer() | bevel(vertical, 0.004, segs=2)
+mag_base_plate = box(0.098, 0.044, 0.007, at=(-0.071, 0, -0.095)) | rot(0, -14, 0) | fde() | bevel(vertical, 0.002, segs=1)
+_mag_rel = cyl(0.008, 0.006, 16, axis="y", at=(-0.036, -0.019, 0.06)) | darksteel()
+_slide_stop = union([box(0.052, 0.007, 0.009, at=(-0.006, -0.019, 0.079)), box(0.022, 0.009, 0.014, at=(-0.034, -0.02, 0.082))]) | darksteel()
+_takedown = cyl(0.006, 0.038, 16, axis="y", at=(0.028, 0, 0.077)) | darksteel()
+# Rail cross slots
+_rail_p = box(0.085, 0.03, 0.014, at=(0.066, 0, 0.044)) | fde()
+_rail_slots = [box(0.008, 0.036, 0.008, at=(0.036 + i * 0.017, 0, 0.044)) for i in range(4)]
+rail = _rail_p | cut(_rail_slots) | bevel(vertical, 0.002, segs=1)
+
+# ================= WEAPON LIGHT =================
+light_body = cyl(0.0145, 0.072, 20, axis="x", at=(0.085, 0, 0.024)) | darksteel()
+light_head = cyl(0.018, 0.018, 20, axis="x", at=(0.127, 0, 0.024)) | darksteel()
+light_lens = cyl(0.0155, 0.005, 20, axis="x", at=(0.138, 0, 0.024)) | mat("p9_light_lens", color=(0.82, 0.9, 0.95), metallic=0.3, roughness=0.1, emissive=(0.6, 0.7, 0.8))
+
+# ================= LOW-PROFILE 3-DOT IRON SIGHTS =================
+_rear_sight = union([box(0.016, 0.034, 0.02, at=(-0.094, 0, 0.14)) | darksteel(), box(0.012, 0.008, 0.016, at=(-0.094, -0.011, 0.154)) | darksteel(), box(0.012, 0.008, 0.016, at=(-0.094, 0.011, 0.154)) | darksteel(), box(0.004, 0.004, 0.004, at=(-0.092, -0.011, 0.157)) | tritium(), box(0.004, 0.004, 0.004, at=(-0.092, 0.011, 0.157)) | tritium()])
+_front_sight = union([box(0.01, 0.008, 0.028, at=(0.094, 0, 0.145)) | darksteel(), box(0.004, 0.005, 0.005, at=(0.094, 0, 0.157)) | tritium()])
+rear_sight = _rear_sight
+front_sight = _front_sight

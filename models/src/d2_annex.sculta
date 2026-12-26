@@ -1,0 +1,20 @@
+# Dust2 map module: single-storey annex with flat climbable roof, 4.2m x 3.2m x ~2.97m
+units("m")
+
+def sand_light(m) = m | mat("d2_sand_light", color=(0.82, 0.68, 0.48), metallic=0.0, roughness=0.9)
+def trim(m) = m | mat("d2_trim", color=(0.86, 0.76, 0.58), metallic=0.0, roughness=0.86)
+def dark(m) = m | mat("d2_dark", color=(0.055, 0.065, 0.085), metallic=0.1, roughness=0.86)
+def wood_dark(m) = m | mat("d2_wood_dark", color=(0.27, 0.17, 0.08), metallic=0.0, roughness=0.86)
+def fabric(m) = m | mat("d2_awning", color=(0.55, 0.2, 0.12), metallic=0.0, roughness=0.9)
+
+_body = box(4, 3, 2.75, at=(0, 0, 1.375))
+_plinth = box(4.08, 3.08, 0.3, at=(0, 0, 0.15))
+annex_body = union([_body, _plinth]) | sand_light()
+_roof = box(4.2, 3.2, 0.22, at=(0, 0, 2.86))
+annex_roof = _roof | trim()
+_door = box(1.25, 0.09, 2.1, at=(-0.9, -1.5, 1.06))
+annex_door = _door | wood_dark()
+_win = box(0.85, 0.09, 0.95, at=(0.9, -1.5, 1.55))
+annex_window = _win | dark()
+_awning_raw = box(2.6, 0.95, 0.1, at=(-0.6, -1.95, 2.42)) | rot(16, 0, 0)
+annex_awning = _awning_raw | fabric()

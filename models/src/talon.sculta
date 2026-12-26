@@ -1,0 +1,33 @@
+# Talon heavy claw knife with serrated spine — blade +X, edge -Z, width Y. Units: meters.
+units("m")
+
+def blade_steel(m) = m | mat("talon_blade", color=(0.2, 0.21, 0.24), metallic=0.94, roughness=0.24)
+def edge_steel(m) = m | mat("talon_edge", color=(0.78, 0.8, 0.84), metallic=0.98, roughness=0.13)
+def handle(m) = m | mat("talon_handle", color=(0.05, 0.052, 0.06), metallic=0.35, roughness=0.6)
+def ring_steel(m) = m | mat("talon_ring", color=(0.1, 0.105, 0.12), metallic=0.88, roughness=0.3)
+def bronze(m) = m | mat("talon_bronze", color=(0.72, 0.5, 0.22), metallic=0.8, roughness=0.32)
+
+# ================= HEAVY CLAW BLADE =================
+_blade_p = fillet2d([(0.0,0.03,0.004),(0.09,0.042,0.014),(0.16,0.028,0.022),(0.215,-0.012,0.018),(0.262,-0.072,0.004),(0.236,-0.086,0.003),(0.2,-0.046,0.012),(0.15,-0.02,0.014),(0.08,-0.014,0.012),(0.0,-0.024,0.004)], segs=7)
+_serr = [box(0.014, 0.03, 0.016) | rot(0, -8 - i * 4, 0) | move(0.07 + i * 0.022, 0, 0.044 - i * 0.004) for i in range(3)]
+blade = extrude2d(_blade_p, -0.005, 0.005, plane="xz") | cut(_serr) | blade_steel()
+_bolster_raw = box(0.04, 0.036, 0.046, at=(0.006, 0, 0.0)) | bevel(vertical, 0.004, segs=2)
+bolster = _bolster_raw | ring_steel()
+_edge_p = fillet2d([(0.04,-0.014,0.002),(0.08,-0.008,0.004),(0.15,-0.012,0.005),(0.2,-0.036,0.005),(0.236,-0.074,0.003),(0.244,-0.08,0.002),(0.216,-0.044,0.008),(0.165,-0.014,0.008),(0.09,-0.004,0.005),(0.04,-0.009,0.003)], segs=7)
+edge = extrude2d(_edge_p, -0.0056, 0.0056, plane="xz") | edge_steel()
+
+# ================= HANDLE =================
+_handle_p = fillet2d([(-0.155,0.016,0.012),(-0.06,0.028,0.012),(-0.012,0.03,0.008),(0.0,0.016,0.006),(0.0,-0.016,0.006),(-0.014,-0.026,0.008),(-0.07,-0.022,0.01),(-0.155,-0.014,0.012)], segs=6)
+grip = extrude2d(_handle_p, -0.015, 0.015, plane="xz") | bevel(vertical, 0.004, segs=2) | handle()
+_grooves_raw = union([box(0.014, 0.034, 0.008) | rot(0, 22, 0) | move(-0.05 - i * 0.026, 0, 0.004 - i * 0.002) for i in range(4)])
+grooves = _grooves_raw | bronze()
+_plate_l = box(0.08, 0.003, 0.012, at=(-0.078, -0.0168, 0.0)) | bronze()
+_plate_r = box(0.08, 0.003, 0.012, at=(-0.078, 0.0168, 0.0)) | bronze()
+plates = union([_plate_l, _plate_r])
+
+# ================= FINGER RING + PINS =================
+_ring_raw = torus(0.03, 0.0075, segs=28, rings=8) | rot(90, 0, 0)
+finger_ring = _ring_raw | move(-0.176, 0, -0.014) | ring_steel()
+_ring_inlay = torus(0.03, 0.0025, segs=28, rings=6) | rot(90, 0, 0) | move(-0.176, 0.0, -0.014) | bronze()
+_pins_raw = union([cyl(0.006, 0.038, 14, axis="y", at=(-0.03, 0, 0.006)), cyl(0.0055, 0.038, 14, axis="y", at=(-0.122, 0, 0.002))])
+pins = _pins_raw | edge_steel()
