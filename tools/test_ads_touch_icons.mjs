@@ -214,6 +214,12 @@ const gunSize = await page.evaluate(async () => {
   return { ratio: +((m.scale * sx) / w.modelLength).toFixed(3), weapon: w.id };
 });
 check('局内枪械视图模型整体缩小为原来的 80%（减少挡视野）', gunSize.weapon === 'rifle' && Math.abs(gunSize.ratio - 0.8) < 0.02, JSON.stringify(gunSize));
+const hudCard = await page.evaluate(() => {
+  const el = document.querySelector('.weapon-main'); const r = el.getBoundingClientRect();
+  const sub = document.querySelector('.weapon-sub');
+  return { w: Math.round(r.width), h: Math.round(r.height), sub: getComputedStyle(sub).display, ammo: parseFloat(getComputedStyle(document.getElementById('hud-ammo')).fontSize) };
+});
+check('触屏 HUD 武器信息卡缩小（宽度 ≤ 200、高度 ≤ 62、隐藏口径小字、弹药字号 ≤ 20）', hudCard.w <= 200 && hudCard.h <= 62 && hudCard.sub === 'none' && hudCard.ammo <= 20, JSON.stringify(hudCard));
 await page.waitForTimeout(300);
 await page.screenshot({ path: 'tools/shots/161_mobile_smaller_gun.png' });
 

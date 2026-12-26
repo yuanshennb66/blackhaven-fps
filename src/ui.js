@@ -25,7 +25,8 @@ const TOUCH_CONTROLS = [
   { id: 'weapons', label: '武器栏', sel: '#mobile-weapon-bar' },
 ];
 const TOUCH_LAYOUT_MIN_SCALE = 0.7;
-const TOUCH_LAYOUT_MAX_SCALE = 1.4;
+const TOUCH_LAYOUT_MAX_SCALE = 2.0;
+const TOUCH_LAYOUT_MIN_OPACITY = 0.2;
 
 export class UI {
   constructor(audio, callbacks = {}) {
@@ -130,6 +131,9 @@ export class UI {
     $('tle-cancel')?.addEventListener('click', () => { this.audio?.playUi(); this.cancelTouchLayoutEdit(); });
     $('tle-size-down')?.addEventListener('click', () => { this.audio?.playUi(); this.adjustSelectedSize(-0.1); });
     $('tle-size-up')?.addEventListener('click', () => { this.audio?.playUi(); this.adjustSelectedSize(0.1); });
+    $('tle-opacity')?.addEventListener('input', (e) => {
+      this.setSelectedOpacity(parseFloat(e.target.value) / 100);
+    });
     $('btn-open-controls')?.addEventListener('click', () => {
       this.audio?.playUi();
       this.openModal('controls');
@@ -1474,6 +1478,7 @@ export class UI {
       const entry = map[def.id];
       if (entry && Number.isFinite(entry.x) && Number.isFinite(entry.y)) {
         const s = clamp(Number(entry.s) || 1, TOUCH_LAYOUT_MIN_SCALE, TOUCH_LAYOUT_MAX_SCALE);
+        const o = entry.o != null ? clamp(Number(entry.o) || 1, TOUCH_LAYOUT_MIN_OPACITY, 1) : 1;
         el.style.transformOrigin = 'left top';
         const w = el.offsetWidth * s;
         const h = el.offsetHeight * s;
@@ -1485,6 +1490,7 @@ export class UI {
         el.style.bottom = 'auto';
         el.style.transform = 'none';
         el.style.scale = s === 1 ? '' : String(s);
+        el.style.opacity = o >= 0.999 ? '' : String(o);
       } else {
         el.style.left = '';
         el.style.top = '';
@@ -1492,6 +1498,7 @@ export class UI {
         el.style.bottom = '';
         el.style.transform = '';
         el.style.scale = '';
+        el.style.opacity = '';
         el.style.transformOrigin = '';
       }
     }
@@ -1501,6 +1508,8 @@ export class UI {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const scale = clamp(Number(s) || 1, TOUCH_LAYOUT_MIN_SCALE, TOUCH_LAYOUT_MAX_SCALE);
+    const prev = this._editLayout[id];
+    const op = prev && prev.o != null ? clamp(Number(prev.o) || 1, TOUCH_LAYOUT_MIN_OPACITY, 1) : 1;
     el.style.transformOrigin = 'left top';
     el.style.scale = scale === 1 ? '' : String(scale);
     const w = el.offsetWidth * scale;
@@ -1512,7 +1521,7 @@ export class UI {
     el.style.right = 'auto';
     el.style.bottom = 'auto';
     el.style.transform = 'none';
-    this._editLayout[id] = { x: +(x / vw).toFixed(4), y: +(y / vh).toFixed(4), s: +scale.toFixed(2) };
+    this._editLayout[id] = { x: +(x / vw).toFixed(4), y: +(y / vh).toFixed(4), s: +scale.toFixed(2), o: +op.toFixed(2) };
     return { x, y, s: scale };
   }
 
@@ -1594,11 +1603,38 @@ export class UI {
     const nameEl = $('tle-selected-name');
     const down = $('tle-size-down');
     const up = $('tle-size-up');
+    const opEl = $('tle-opacity');
+    const opVal = $('tle-opacity-val');
     const def = this._selectedDef && this._selectedControl ? this._selectedDef : null;
-    const s = def ? clamp(Number(this._editLayout[def.id]?.s) || 1, TOUCH_LAYOUT_MIN_SCALE, TOUCH_LAYOUT_MAX_SCALE) : 1;
+    const entry = def ? this._editLayout[def.id] : null;
+    const s = def ? clamp(Number(entry?.s) || 1, TOUCH_LAYOUT_MIN_SCALE, TOUCH_LAYOUT_MAX_SCALE) : 1;
+    const o = def ? clamp(entry && entry.o != null ? Number(entry.o) : 1, TOUCH_LAYOUT_MIN_OPACITY, 1) : 1;
     if (nameEl) nameEl.textContent = def ? `${def.label} · ${Math.round(s * 100)}%` : '未选中（点按钮）';
     if (down) down.disabled = !def || s <= TOUCH_LAYOUT_MIN_SCALE + 0.001;
     if (up) up.disabled = !def || s >= TOUCH_LAYOUT_MAX_SCALE - 0.001;
+    if (opEl) {
+      opEl.disabled = !def;
+      opEl.value = String(Math.round(o * 100));
+    }
+    if (opVal) opVal.textContent = `${Math.round(o * 100)}%`;
+  }
+
+  // 调整当前选中按钮的透明度（20%~100%）
+  setSelectedOpacity(value) {
+    const el = this._selectedControl;
+    const def = this._selectedDef;
+    if (!this.layoutEditing || !el || !def) return;
+    const o = clamp(Math.round((Number(value) || 1) * 100) / 100, TOUCH_LAYOUT_MIN_OPACITY, 1);
+    let entry = this._editLayout[def.id];
+    if (!entry) {
+      // 尚未移动/缩放的按钮：先记录当前位置，再应用透明度
+      const rect = el.getBoundingClientRect();
+      this._setControlPx(el, def.id, rect.left, rect.top, 1);
+      entry = this._editLayout[def.id];
+    }
+    entry.o = o;
+    el.style.opacity = o >= 0.999 ? '' : String(o);
+    this._updateLayoutToolbar();
   }
 
   adjustSelectedSize(delta) {
@@ -1629,7 +1665,9 @@ export class UI {
     if (!this.layoutEditing) return;
     const layout = {};
     for (const [id, e] of Object.entries(this._editLayout)) {
-      if (e && Number.isFinite(e.x) && Number.isFinite(e.y)) layout[id] = { x: e.x, y: e.y, s: e.s || 1 };
+      if (e && Number.isFinite(e.x) && Number.isFinite(e.y)) {
+        layout[id] = { x: e.x, y: e.y, s: e.s || 1, o: e.o != null ? e.o : 1 };
+      }
     }
     this.settings.touchLayout = layout;
     this.callbacks.onTouchLayoutChange?.(layout);

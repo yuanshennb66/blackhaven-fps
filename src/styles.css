@@ -1115,6 +1115,10 @@ body:not(.touch-mode) .touch-only { display: none !important; }
   cursor: pointer; touch-action: manipulation;
 }
 .tle-selected button:disabled { opacity: 0.35; }
+.tle-op { display: inline-flex; align-items: center; gap: 3px; font-family: var(--font-head); font-size: 9px; color: var(--muted); white-space: nowrap; }
+.tle-op input[type="range"] { width: 62px; height: 14px; accent-color: #45d6ff; }
+.tle-op input[type="range"]:disabled { opacity: 0.35; }
+#tle-opacity-val { min-width: 30px; text-align: right; color: #45d6ff; font-family: var(--font-mono); font-size: 9px; }
 .tle-selected button:active { background: rgba(255, 255, 255, 0.2); }
 #tle-save { background: var(--accent) !important; color: #17110a !important; border-color: var(--accent-2) !important; }
 #tle-cancel { border-color: rgba(255, 120, 110, 0.55) !important; color: #ffb3ac !important; }
@@ -1137,6 +1141,17 @@ body.layout-editing .selected-control {
   outline: 2px solid #45d6ff !important; box-shadow: 0 0 0 4px rgba(69, 214, 255, 0.22), 0 0 20px rgba(69, 214, 255, 0.45) !important;
 }
 body.layout-editing #mobile-weapon-bar button { pointer-events: none; }
+/* 触屏端武器信息卡整体缩小，减少对视野的遮挡（仅保留枪名/射击模式/弹药/投掷物） */
+body.touch-mode .weapon-main { width: 196px; padding: 4px 8px 5px 9px; border-left-width: 2px; }
+body.touch-mode .weapon-meta { gap: 4px; }
+body.touch-mode .wname { font-size: 10.5px; letter-spacing: 0.4px; }
+body.touch-mode .wmode { font-size: 8px; padding: 0 3px; letter-spacing: 0.5px; }
+body.touch-mode .weapon-ammo { right: 7px; top: 5px; gap: 2px; }
+body.touch-mode #hud-ammo { font-size: 19px; }
+body.touch-mode .ammo-sep, body.touch-mode #hud-reserve { font-size: 10px; }
+body.touch-mode .weapon-sub { display: none; }
+body.touch-mode .weapon-extra { margin-top: 2px; font-size: 8px; }
+body.touch-mode .weapon-main .reload-bar { margin-top: 3px; height: 2px; }
 /* 超矮横屏（如 568×320）：隐藏小地图与次要信息行，优先保证生命条与操作键不重叠 */
 @media (max-height: 350px) and (orientation: landscape) {
   body.touch-mode .hud-tl { display: none; }

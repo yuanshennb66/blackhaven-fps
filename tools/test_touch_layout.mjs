@@ -209,6 +209,54 @@ const afterCancel = await page.evaluate(() => {
 });
 check('编辑后点击取消：丢弃未保存改动并恢复原布局', Object.keys(afterCancel.layout).length === 0 && afterCancel.fire[0] > 700 && afterCancel.pauseVisible, JSON.stringify(afterCancel));
 
+// 9.5) 局内武器信息卡缩小（减少挡视野）
+const card = await page.evaluate(() => {
+  const el = document.querySelector('.weapon-main'); const r = el.getBoundingClientRect();
+  const sub = document.querySelector('.weapon-sub');
+  return { w: Math.round(r.width), h: Math.round(r.height), subDisplay: getComputedStyle(sub).display, ammoSize: parseFloat(getComputedStyle(document.getElementById('hud-ammo')).fontSize) };
+});
+check('触屏端武器信息卡已缩小（宽度 ≤ 200、高度 ≤ 62、隐藏小字口径行）', card.w <= 200 && card.h <= 62 && card.subDisplay === 'none' && card.ammoSize <= 20, JSON.stringify(card));
+
+// 10) 放大上限提升到 200%，并支持调整透明度（20%~100%）
+await page.locator('#btn-pause-touchlayout').tap();
+await page.waitForTimeout(350);
+const fc2 = await page.evaluate(() => { const r = document.getElementById('btn-fire').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+await page.mouse.move(fc2.x, fc2.y);
+await page.mouse.down();
+await page.mouse.up();
+await page.waitForTimeout(120);
+for (let i = 0; i < 10; i++) await page.locator('#tle-size-up').tap();
+await page.waitForTimeout(150);
+const bigInfo = await page.evaluate(() => {
+  const b = window.__BH__; const fire = document.getElementById('btn-fire'); const r = fire.getBoundingClientRect();
+  return { s: b.ui._editLayout.fire?.s, selected: document.getElementById('tle-selected-name').textContent, upDisabled: document.getElementById('tle-size-up').disabled, w: Math.round(r.width) };
+});
+check('布局调整放大上限提升：可放大到 200% 并到达上限后禁用放大', bigInfo.s === 2 && bigInfo.selected.includes('200%') && bigInfo.upDisabled === true && bigInfo.w >= 155, JSON.stringify(bigInfo));
+await page.evaluate(() => { const el = document.getElementById('tle-opacity'); el.value = '40'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+await page.waitForTimeout(150);
+const opInfo = await page.evaluate(() => {
+  const b = window.__BH__; const fire = document.getElementById('btn-fire');
+  return { o: b.ui._editLayout.fire?.o, opacity: fire.style.opacity, slider: document.getElementById('tle-opacity').value, label: document.getElementById('tle-opacity-val').textContent, computed: getComputedStyle(fire).opacity };
+});
+check('布局调整新增透明度：拖动滑块可把选中按钮调为 40% 透明并实时预览', opInfo.o === 0.4 && opInfo.opacity === '0.4' && opInfo.computed === '0.4' && opInfo.slider === '40' && opInfo.label === '40%', JSON.stringify(opInfo));
+await page.locator('#tle-save').tap();
+await page.waitForTimeout(300);
+const savedBig = await page.evaluate(() => {
+  const b = window.__BH__; const fire = document.getElementById('btn-fire'); const r = fire.getBoundingClientRect();
+  let stored = null; try { stored = JSON.parse(localStorage.getItem('blackhaven_settings_v1') || '{}'); } catch (e) { /* ignore */ }
+  return { layout: b.settings.touchLayout.fire, stored: stored?.touchLayout?.fire, opacity: fire.style.opacity, w: Math.round(r.width) };
+});
+check('保存 200% 尺寸与 40% 透明度：退出编辑后生效并写入本地设置', savedBig.layout && savedBig.layout.s === 2 && savedBig.layout.o === 0.4 && savedBig.stored && savedBig.stored.s === 2 && savedBig.stored.o === 0.4 && savedBig.opacity === '0.4' && savedBig.w >= 155, JSON.stringify(savedBig));
+// 恢复默认并保存，便于后续截图
+await page.locator('#btn-pause-touchlayout').tap();
+await page.waitForTimeout(350);
+await page.locator('#tle-reset').tap();
+await page.waitForTimeout(150);
+await page.locator('#tle-save').tap();
+await page.waitForTimeout(250);
+const afterBigReset = await page.evaluate(() => { const fire = document.getElementById('btn-fire'); return { opacity: fire.style.opacity, scale: fire.style.scale, layout: window.__BH__.settings.touchLayout }; });
+check('恢复默认同时清除透明度与放大设置', Object.keys(afterBigReset.layout).length === 0 && afterBigReset.opacity === '' && afterBigReset.scale === '', JSON.stringify(afterBigReset));
+
 check('手机端布局调整全程无页面异常', errs.length === 0, errs.slice(0, 2).join(' | '));
 await page.screenshot({ path: 'tools/shots/150_touch_layout.png' });
 await ctx.close();
