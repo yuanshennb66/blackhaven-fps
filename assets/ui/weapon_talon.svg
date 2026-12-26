@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320">
+<defs>
+  <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3f9"/><stop offset="1" stop-color="#8d9cb0"/></linearGradient>
+  <linearGradient id="blade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9fb0c4"/></linearGradient>
+  <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d4a5c"/><stop offset="1" stop-color="#1a212b"/></linearGradient>
+  <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6b81"/><stop offset="1" stop-color="#2a3441"/></linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98552"/><stop offset="1" stop-color="#7c4523"/></linearGradient>
+  <linearGradient id="olive" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a9a63"/><stop offset="1" stop-color="#4a5734"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd591"/><stop offset="1" stop-color="#d58a2c"/></linearGradient>
+  <linearGradient id="orange" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9d3c"/><stop offset="1" stop-color="#ffc978"/></linearGradient>
+</defs>
+<ellipse cx="320" cy="276" rx="238" ry="12" fill="#000" opacity="0.30"/>
+<g transform="rotate(-14 320 160)">
+    <circle cx="106" cy="160" r="40" fill="none" stroke="url(#dark)" stroke-width="22"/>
+    <circle cx="106" cy="160" r="40" fill="none" stroke="url(#gold)" stroke-width="5" stroke-dasharray="22 28"/>
+    <path d="M144 172 Q224 144 298 158 L304 194 Q224 190 154 212 Z" fill="url(#dark)"/>
+    <path d="M178 176 L172 198 M210 167 L204 189 M242 162 L238 184" stroke="url(#gold)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M294 142 L316 142 L316 200 L294 200 Z" fill="url(#gold)"/>
+    <path d="M312 148 Q424 132 514 180 Q578 216 598 274 Q540 234 472 218 Q394 200 312 192 Z" fill="url(#blade)"/>
+    <path d="M322 188 Q404 198 474 216 Q536 232 584 264" stroke="#7d8ea3" stroke-width="4" fill="none"/>
+    <path d="M324 156 Q420 142 496 184" stroke="#8fa0b5" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M360 152 L372 146 M396 148 L408 142" stroke="#d58a2c" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>
