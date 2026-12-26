@@ -108,6 +108,23 @@ export class DuelWorld extends Dust2World {
     this._placeBarrel(-18.4, 4.8);
     this._placeCrate(18.4, 11.5, 1.4, 0);
     this._placeCrate(-18.4, -11.5, 1.4, 0);
+
+    // 补充掩体（全部保持 180° 中心对称）
+    // 中央广场东西两侧木箱堆
+    this._placeCrate(8.6, 0.2, 1.4, 0);
+    this._placeCrate(8.6, 0.2, 1.1, 1.4);
+    this._placeCrate(-8.6, -0.2, 1.4, 0);
+    this._placeCrate(-8.6, -0.2, 1.1, 1.4);
+    // 南北通道木箱堆与油桶
+    this._placeCrate(6.4, 18.2, 1.4, 0);
+    this._placeCrate(6.4, 18.2, 1.1, 1.4);
+    this._placeCrate(-6.4, -18.2, 1.4, 0);
+    this._placeCrate(-6.4, -18.2, 1.1, 1.4);
+    this._placeBarrel(10.8, 19.4);
+    this._placeBarrel(-10.8, -19.4);
+    // 两翼通道靠外侧油桶
+    this._placeBarrel(20.4, 14.2);
+    this._placeBarrel(-20.4, -14.2);
   }
 
   // 南北对称出生点：alpha = 南侧（玩家），bravo = 北侧（对手），同索引互为 180° 中心对称

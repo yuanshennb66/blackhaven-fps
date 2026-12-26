@@ -323,6 +323,51 @@ export class Dust2World extends World {
     ];
     for (const [x, z] of barrels) this._placeBarrel(x, z);
 
+    // ===== 新增：T / CT 出生点与各通道的补充建筑与掩体 =====
+    // T 出生点两侧平顶小屋（可攀爬）
+    this._placeAnnex(24, 49, 0);
+    this._placeAnnex(-26, 49.5, 0);
+    // T 出生点掩体
+    this._placeCrate(-17, 47.0, 1.4, 0);
+    this._placeCrate(-17, 47.0, 1.2, 1.4);
+    this._placeCrate(16.5, 46.0, 1.4, 0);
+    this._placeCrate(16.5, 46.0, 1.2, 1.4);
+    this._placeBarrel(-15.2, 52.2);
+    this._placeBarrel(15.2, 52.0);
+    // CT 出生点掩体
+    this._placeCrate(-18.4, -47.6, 1.4, 0);
+    this._placeCrate(-18.4, -47.6, 1.2, 1.4);
+    this._placeCrate(18.4, -47.6, 1.4, 0);
+    this._placeCrate(18.4, -47.6, 1.2, 1.4);
+    this._placeBarrel(-21.5, -45.2);
+    this._placeBarrel(21.5, -45.2);
+    // 中路掩体
+    this._placeCrate(-4.8, 12.5, 1.3, 0);
+    this._placeCrate(5.2, 6.5, 1.2, 0);
+    this._placeBarrel(-5.6, 36.5);
+    this._placeBarrel(4.6, -34.5);
+    // A 大道掩体
+    this._placeCrate(47.4, 8.5, 1.4, 0);
+    this._placeCrate(41.0, 21.5, 1.3, 0);
+    this._placeBarrel(48.8, 1.0);
+    this._placeBarrel(39.2, 12.5);
+    // B 通道掩体
+    this._placeCrate(-38.5, 8.5, 1.4, 0);
+    this._placeCrate(-41.8, 28.6, 1.3, 0);
+    this._placeBarrel(-42.6, 8.2);
+    this._placeBarrel(-36.2, 13.0);
+    // A 包点 / B 包点补充掩体
+    this._placeCrate(44.6, -25.6, 1.4, 0);
+    this._placeCrate(43.6, -38.0, 1.3, 0);
+    this._placeBarrel(34.8, -29.5);
+    this._placeCrate(-34.8, -39.5, 1.4, 0);
+    this._placeCrate(-26.8, -30.5, 1.3, 0);
+    this._placeBarrel(-42.0, -23.5);
+    this._placeBarrel(-34.2, -15.0);
+    // 猫道 / A 小道掩体
+    this._placeCrate(22.6, -8.0, 1.3, 0);
+    this._placeBarrel(17.0, -8.5);
+
     // 包点地面标识
     this._addBombsiteDecal('A', 38.5, -24.5);
     this._addBombsiteDecal('B', -38.5, -24.5);

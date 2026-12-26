@@ -7,6 +7,7 @@ def polymer(m) = m | mat("mp9_polymer", color=(0.036, 0.04, 0.046), metallic=0.0
 def rubber(m) = m | mat("mp9_rubber", color=(0.016, 0.018, 0.021), metallic=0.0, roughness=0.92)
 def glass(m) = m | mat("optic_lens", color=(0.22, 0.62, 0.72), metallic=0.0, roughness=0.06, alpha=0.28, transmission=0.7)
 def dot(m) = m | mat("reticle", color=(1.0, 0.16, 0.08), metallic=0.0, roughness=0.2, emissive=(1.0, 0.12, 0.05))
+def engrave(m) = m | mat("mp9_engrave", color=(0.78, 0.76, 0.7), metallic=0.15, roughness=0.55)
 
 # ================= BODY =================
 _body_p = fillet2d([(-0.14,0.095,0.01),(0.17,0.095,0.01),(0.19,0.112,0.008),(0.19,0.17,0.008),(0.17,0.188,0.01),(-0.12,0.188,0.01),(-0.145,0.17,0.012)], segs=6)
@@ -16,47 +17,79 @@ body = _body_raw | cut(_ejection) | bevel(vertical, 0.005, segs=2) | polymer()
 bolt = box(0.05, 0.03, 0.016, at=(0.085, 0.0, 0.15)) | steel()
 
 # Top rail + teeth
-_rail = box(0.3, 0.024, 0.01, at=(0.02, 0, 0.193)) | bevel(vertical, 0.002, segs=1) | steel()
+rail_base = box(0.3, 0.024, 0.01, at=(0.02, 0, 0.193)) | bevel(vertical, 0.002, segs=1) | steel()
 _rail_teeth_raw = union([box(0.008, 0.026, 0.006, at=(-0.11 + i * 0.0165, 0, 0.2)) for i in range(17)])
 rail_teeth = _rail_teeth_raw | steel()
-_charge = union([box(0.03, 0.034, 0.014, at=(-0.05, 0.04, 0.168)), box(0.016, 0.02, 0.02, at=(-0.05, 0.056, 0.168))]) | steel()
-selector = union([cyl(0.011, 0.012, 14, axis="y", at=(-0.06, -0.03, 0.118)), box(0.03, 0.008, 0.01, at=(-0.048, -0.036, 0.121)) | rot(0, -18, 0)]) | steel()
+
+# Controls: charging handles (both sides), selector, mag release, bolt catch
+charging_handle = union([box(0.03, 0.034, 0.014, at=(-0.05, 0.04, 0.168)), box(0.016, 0.02, 0.02, at=(-0.05, 0.056, 0.168))]) | steel()
+charging_handle_l = union([box(0.03, 0.034, 0.014, at=(-0.05, -0.04, 0.168)), box(0.016, 0.02, 0.02, at=(-0.05, -0.056, 0.168))]) | steel()
+selector = union([cyl(0.011, 0.012, 20, axis="y", at=(-0.06, -0.03, 0.118)), box(0.03, 0.008, 0.01, at=(-0.048, -0.036, 0.121)) | rot(0, -18, 0)]) | steel()
+selector_right = union([cyl(0.011, 0.012, 20, axis="y", at=(-0.06, 0.03, 0.118)), box(0.03, 0.008, 0.01) | rot(0, -18, 0) | move(-0.048, 0.036, 0.121)]) | steel()
+selector_marks = union([
+  box(0.0055, 0.0014, 0.0018) | rot(0, 55, 0) | move(-0.0725, 0.0264, 0.131),
+  box(0.0055, 0.0014, 0.0018) | move(-0.06, 0.0264, 0.136),
+  box(0.0055, 0.0014, 0.0018) | rot(0, -55, 0) | move(-0.0475, 0.0264, 0.131)
+]) | engrave()
 controls = union([box(0.02, 0.012, 0.018, at=(0.03, -0.03, 0.108)), box(0.022, 0.008, 0.014, at=(-0.11, 0.028, 0.165))]) | steel()
+mag_release = union([cyl(0.007, 0.012, 20, axis="y", at=(0.03, 0.031, 0.108)), cyl(0.009, 0.004, 20, axis="y", at=(0.03, 0.037, 0.108))]) | steel()
+bolt_catch = union([box(0.01, 0.006, 0.022, at=(-0.108, 0.034, 0.158)), cyl(0.0035, 0.006, 16, axis="y", at=(-0.1, 0.035, 0.165))]) | darksteel()
+_hex_pts = [(-0.12, 0.108), (-0.06, 0.105), (0.0, 0.105), (0.14, 0.108), (-0.11, 0.175), (-0.02, 0.176), (0.15, 0.172)]
+body_screws = union([cyl(0.0038, 0.005, 6, axis="y", at=(x, s * 0.0275, z)) for (x, z) in _hex_pts for s in (-1, 1)]) | steel()
+body_pins = union([
+  cyl(0.004, 0.058, 20, axis="y", at=(0.165, 0, 0.135)),
+  cyl(0.004, 0.058, 20, axis="y", at=(-0.125, 0, 0.14)),
+  cyl(0.0032, 0.058, 16, axis="y", at=(0.094, 0, 0.102))
+]) | steel()
+magwell_collar = box(0.062, 0.058, 0.014, at=(0.028, 0, 0.095)) | bevel(vertical, 0.004, segs=1) | polymer()
 
 # ================= BARREL =================
-barrel = cyl(0.011, 0.085, 20, axis="x", at=(0.23, 0, 0.145)) | darksteel()
-muzzle_cap = cyl(0.016, 0.026, 22, axis="x", at=(0.285, 0, 0.145)) | steel()
-muzzle_bore = cyl(0.007, 0.012, 16, axis="x", at=(0.3, 0, 0.145)) | polymer()
-_barrel_shroud = box(0.05, 0.04, 0.03, at=(0.2, 0, 0.12)) | bevel(vertical, 0.004, segs=1) | polymer()
+barrel = cyl(0.011, 0.085, 28, axis="x", at=(0.23, 0, 0.145)) | darksteel()
+barrel_collar = cyl(0.0135, 0.012, 24, axis="x", at=(0.27, 0, 0.145)) | darksteel()
+muzzle_cap = cyl(0.016, 0.026, 32, axis="x", at=(0.285, 0, 0.145)) | steel()
+muzzle_ring = torus(0.0164, 0.0022, segs=24, rings=6) | rot(0, 90, 0) | move(0.281, 0, 0.145) | steel()
+muzzle_bore = cyl(0.007, 0.012, 24, axis="x", at=(0.3, 0, 0.145)) | polymer()
+barrel_shroud = box(0.05, 0.04, 0.03, at=(0.2, 0, 0.12)) | bevel(vertical, 0.004, segs=1) | polymer()
+shroud_bolt = cyl(0.003, 0.046, 16, axis="y", at=(0.2, 0, 0.12)) | steel()
 
 # ================= GRIP + MAGAZINE =================
 _grip_p = fillet2d([(-0.06,0.1,0.01),(0.035,0.1,0.01),(0.05,0.055,0.012),(0.03,-0.085,0.014),(-0.045,-0.095,0.014),(-0.075,-0.05,0.012)], segs=6)
 grip = extrude2d(_grip_p, -0.023, 0.023, plane="xz") | bevel(vertical, 0.006, segs=2) | polymer()
 _wrap_p = fillet2d([(-0.06,-0.068,0.012),(-0.006,-0.076,0.012),(0.008,-0.046,0.014),(-0.008,0.012,0.012),(-0.05,0.012,0.012),(-0.068,-0.028,0.014)], segs=5)
 grip_wrap = extrude2d(_wrap_p, -0.026, 0.026, plane="xz") | rubber() | bevel(vertical, 0.004, segs=2)
-_tex_raw = union([box(0.006, 0.056, 0.006, at=(-0.046 + i * 0.013, 0, -0.042 + i * 0.014)) | rot(0, 22, 0) for i in range(5)])
-grip_tex = _tex_raw | rubber()
+grip_tex = union([cyl(0.003, 0.056, 10, axis="y", at=(x, 0, z)) for (x, z) in [(-0.046, -0.042), (-0.033, -0.028), (-0.02, -0.014), (-0.007, 0.0)]]) | rubber()
+grip_front_ribs = union([cyl(0.003, 0.05, 10, axis="y", at=(x, 0, z)) for (x, z) in [(0.039, 0.086), (0.0435, 0.071), (0.048, 0.041), (0.043, 0.006)]]) | rubber()
+grip_back_ribs = union([cyl(0.003, 0.05, 10, axis="y", at=(x, 0, z)) for (x, z) in [(-0.0623, 0.0775), (-0.064, 0.0588), (-0.0655, 0.041), (-0.0672, 0.0225)]]) | rubber()
+grip_screw = cyl(0.0045, 0.008, 16, axis="z", at=(-0.02, 0, -0.093)) | steel()
 
 _mag_p = fillet2d([(0.005,0.07,0.004),(0.052,0.07,0.004),(0.046,-0.2,0.006),(-0.004,-0.21,0.006)], segs=4)
 _mag_raw = extrude2d(_mag_p, -0.018, 0.018, plane="xz")
 _mag_base = box(0.06, 0.04, 0.014, at=(0.022, 0, -0.214))
 _mag_ribs = union([box(0.048, 0.038, 0.006, at=(0.024, 0, 0.02 - i * 0.062)) for i in range(4)])
-magazine = union([_mag_raw, _mag_base, _mag_ribs]) | steel()
+_mag_witness = union([cyl(0.0038, 0.04, 16, axis="y", at=(0.0235, 0, z)) for z in (-0.011, -0.073, -0.135, -0.19)]) | darksteel()
+_mag_bumper = box(0.062, 0.042, 0.008, at=(0.022, 0, -0.218)) | rubber()
+magazine = union([_mag_raw | steel(), _mag_base | steel(), _mag_ribs | steel(), _mag_witness, _mag_bumper])
 
 # ================= TRIGGER / GUARD / FOREND =================
 _guard_outer = fillet2d([(0.055,0.098,0.008),(0.145,0.098,0.008),(0.145,0.088,0.008),(0.13,0.048,0.016),(0.075,0.048,0.016),(0.055,0.076,0.01)], segs=6)
 _guard_inner = fillet2d([(0.065,0.091,0.007),(0.135,0.091,0.007),(0.135,0.083,0.007),(0.122,0.058,0.012),(0.083,0.058,0.012),(0.065,0.08,0.009)], segs=5)
 trigger_guard = extrude2d(_guard_outer, -0.012, 0.012, plane="xz") | cut(extrude2d(_guard_inner, -0.03, 0.03, plane="xz")) | polymer()
+guard_screws = union([cyl(0.0024, 0.028, 12, axis="y", at=(0.14, 0, 0.093)), cyl(0.0024, 0.028, 12, axis="y", at=(0.06, 0, 0.087))]) | steel()
 _trigger_raw = extrude2d(fillet2d([(0.088,0.098,0.004),(0.099,0.098,0.004),(0.102,0.074,0.006),(0.091,0.065,0.008),(0.083,0.069,0.008)], segs=5), -0.006, 0.006, plane="xz")
 trigger = _trigger_raw | steel()
+trigger_safety = box(0.0035, 0.009, 0.012) | rot(0, -7, 0) | move(0.101, 0, 0.084) | steel()
 _fore_p = fillet2d([(0.155,0.1,0.008),(0.195,0.1,0.008),(0.2,0.06,0.012),(0.17,0.05,0.012)], segs=5)
 foregrip = extrude2d(_fore_p, -0.021, 0.021, plane="xz") | bevel(vertical, 0.006, segs=2) | polymer()
+foregrip_ribs = union([box(0.006, 0.044, 0.007) | rot(0, -7, 0) | move(0.196, 0, 0.09), box(0.006, 0.044, 0.007) | rot(0, -7, 0) | move(0.1975, 0, 0.078), box(0.006, 0.044, 0.007) | rot(0, -7, 0) | move(0.199, 0, 0.066)]) | rubber()
+foregrip_bolt = cyl(0.004, 0.046, 16, axis="y", at=(0.178, 0, 0.08)) | steel()
 
 # ================= WIRE STOCK (COLLAPSED) =================
-_rod_top = cyl(0.007, 0.17, 12, axis="x", at=(-0.225, 0, 0.168)) | steel()
-_rod_bot = cyl(0.007, 0.17, 12, axis="x", at=(-0.225, 0, 0.115)) | steel()
+_rod_top = cyl(0.007, 0.17, 20, axis="x", at=(-0.225, 0, 0.168)) | steel()
+_rod_bot = cyl(0.007, 0.17, 20, axis="x", at=(-0.225, 0, 0.115)) | steel()
 _butt = box(0.014, 0.07, 0.09, at=(-0.31, 0, 0.142)) | bevel(vertical, 0.004, segs=1) | darksteel()
 stock = union([_rod_top, _rod_bot, _butt])
+stock_bolts = union([cyl(0.0038, 0.005, 6, axis="y", at=(-0.31, s * 0.0365, z)) for z in (0.115, 0.169) for s in (-1, 1)]) | steel()
+stock_collars = union([cyl(0.0105, 0.014, 20, axis="x", at=(-0.143, 0, z)) for z in (0.115, 0.168)]) | darksteel()
 
 # ================= LOW-PROFILE MICRO REFLEX =================
 optic_base = box(0.066, 0.034, 0.011, at=(0.048, 0, 0.208)) | bevel(vertical, 0.003, segs=2) | darksteel()
@@ -65,3 +98,6 @@ optic_post_r = box(0.013, 0.006, 0.028, at=(0.045, 0.017, 0.227)) | darksteel()
 optic_glass = box(0.003, 0.028, 0.025, at=(0.045, 0, 0.227)) | glass()
 optic_reticle = union([sphere(0.0025, segs=16, rings=8) | move(0.049, 0, 0.227), torus(0.006, 0.0009, segs=24, rings=6) | rot(0, 90, 0) | move(0.049, 0, 0.227)]) | dot()
 optic_knob = cyl(0.008, 0.012, 16, axis="y", at=(0.048, -0.024, 0.21)) | steel()
+optic_mount_screws = union([cyl(0.004, 0.006, 6, axis="y", at=(x, s * 0.0195, 0.208)) for x in (0.025, 0.071) for s in (-1, 1)]) | steel()
+optic_battery = cyl(0.0062, 0.008, 20, axis="y", at=(0.073, 0.02, 0.208)) | darksteel()
+optic_knob_r = cyl(0.0055, 0.008, 20, axis="y", at=(0.06, 0.021, 0.2075)) | steel()

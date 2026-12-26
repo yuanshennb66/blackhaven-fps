@@ -65,6 +65,10 @@ export class World {
     this._buildTankFarm();
     this._buildRepairDepot();
     this._buildLanes();
+    this._buildCheckpoint();
+    this._buildNorthPost();
+    this._buildPumpHouse();
+    this._buildExtraCover();
     this._buildPolesAndMast();
     this._buildSigns();
     this._buildSkyline();
@@ -848,6 +852,254 @@ export class World {
     this._addCrate(74, 72, 1.3, 1.3, 0, 'wood');
   }
 
+  // ================= 新增建筑：C 区检查站 =================
+  _buildCheckpoint() {
+    const m = this.mats.concrete;
+    const H = 4.2;
+    const x0 = 19.5, x1 = 31.5, z0 = 41.5, z1 = 49.5;
+    // 南墙留 4m 门洞（x 23.5..27.5）
+    this._wall(21.5, z1, 4.0, 0.55, H, 0, m, 'wall');
+    this._wall(29.5, z1, 4.0, 0.55, H, 0, m, 'wall');
+    // 北 / 西 / 东墙
+    this._wall(25.5, z0, 12.55, 0.55, H, 0, m, 'wall');
+    this._wall(x0, 45.5, 0.55, 8.55, H, 0, m, 'wall');
+    this._wall(x1, 45.5, 0.55, 8.55, H, 0, m, 'wall');
+    // 屋顶
+    this._solidBox({ x: 25.5, z: 45.5, w: 12.55, d: 8.55, h: 0.32, y: H + 0.16, mat: this.mats.roof, walkable: false, tag: 'roof' });
+    for (let bx = 21.5; bx <= 29.5; bx += 4) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.28, 8.2), this.mats.roofTrim);
+      beam.position.set(bx, H - 0.15, 45.5);
+      this.group.add(beam);
+    }
+    const skylight = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.06, 1.4), this.mats.lampCool);
+    skylight.position.set(25.5, H + 0.36, 45.5);
+    this.group.add(skylight);
+    const pl = new THREE.PointLight(0xffcb94, 20, 15, 2);
+    pl.position.set(25.5, 3.2, 45.5);
+    this.group.add(pl);
+    this.pointLights.push(pl);
+    // 室内掩体与办公台
+    this._addBarrier(25.5, 46.2, 0);
+    this._addCrate(21.6, 43.6, 1.35, 1.35, 0, 'metal');
+    this._addCrate(30.2, 43.4, 1.2, 1.2, 0, 'wood');
+    this._addBarrel(30.4, 47.8);
+    this._solidBox({ x: 30.5, z: 45.8, w: 0.9, d: 3.0, h: 0.95, y: 0, mat: this.mats.metalDark, walkable: true, tag: 'table' });
+    const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.46, 0.72), this.mats.glass);
+    monitor.position.set(30.5, 1.22, 45.4);
+    this.group.add(monitor);
+    // 门头招牌
+    const signMat = new THREE.MeshBasicMaterial({ map: makeSignTexture('C 区 · 检查站', 'CHECKPOINT C // 通行核验', { bg: '#15181d', fg: '#f4efe6', accent: '#ffb24a', width: 760, height: 190 }), toneMapped: false });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 1.65), signMat);
+    sign.position.set(25.5, 3.35, z1 + 0.31);
+    this.group.add(sign);
+    // 室外掩体
+    this._addCrate(17.2, 47.6, 1.4, 1.4, 0, 'wood');
+    this._addCrate(17.2, 47.6, 1.2, 1.2, 1.4, 'metal');
+    this._addBarrier(25.5, 53.0, 0);
+    this._addSandbags(25.8, 38.6, 0, 2.8);
+    this._addCrate(34.2, 42.6, 1.3, 1.3, 0, 'metal');
+    this._addBarrel(33.0, 50.8);
+    this._addBarrel(33.4, 51.9);
+  }
+
+  // ================= 新增建筑：北岗哨（平顶可攀爬） =================
+  _buildNorthPost() {
+    const x = -18, z = -53;
+    this._solidBox({ x, z, w: 12, d: 6, h: 3.8, y: 0, mat: this.mats.concrete, walkable: true, tag: 'building' });
+    // 屋顶压边与设备
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(12.3, 0.18, 6.3), this.mats.roofTrim);
+    trim.position.set(x, 3.86, z);
+    this.group.add(trim);
+    const ac = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 1.3), this.mats.metalMid);
+    ac.position.set(x - 3.6, 4.4, z - 1.0);
+    ac.castShadow = true;
+    this.group.add(ac);
+    const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.8, 12), this.mats.metalDark);
+    vent.position.set(x + 3.8, 4.35, z + 1.2);
+    this.group.add(vent);
+    // 四面窗与门
+    const winMat = this.mats.glass;
+    for (const wx of [-3.4, 0, 3.4]) {
+      for (const sz of [-1, 1]) {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 0.08), winMat);
+        win.position.set(x + wx, 2.3, z + sz * 3.03);
+        this.group.add(win);
+      }
+    }
+    for (const wz of [-1.3, 1.3]) {
+      for (const sx of [-1, 1]) {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.1, 1.5), winMat);
+        win.position.set(x + sx * 6.03, 2.3, z + wz);
+        this.group.add(win);
+      }
+    }
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.3, 0.1), this.mats.metalDark);
+    door.position.set(x + 1.6, 1.15, z + 3.04);
+    this.group.add(door);
+    // 屋顶警示灯
+    const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.26), this.mats.beacon);
+    beacon.position.set(x - 5.5, 4.15, z + 2.5);
+    this.group.add(beacon);
+    // 招牌（朝南）
+    const signMat = new THREE.MeshBasicMaterial({ map: makeSignTexture('北岗哨', 'NORTH POST · 屋顶可攀爬', { bg: '#15181d', fg: '#f4efe6', accent: '#45d6ff', width: 640, height: 190 }), toneMapped: false });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.6), signMat);
+    sign.position.set(x, 3.35, z + 3.06);
+    this.group.add(sign);
+    // 攀爬木箱（贴东墙）
+    this._addCrate(-11.25, z, 1.4, 1.4, 0, 'wood');
+    this._addCrate(-11.25, z, 1.3, 1.3, 1.4, 'metal');
+    // 周边掩体
+    this._addSandbags(-8.0, -50.6, 0, 2.8);
+    this._addBarrel(-10.6, -49.6);
+  }
+
+  // ================= 新增建筑：D 区泵房 =================
+  _buildPumpHouse() {
+    const m = this.mats.concrete;
+    const H = 4.6;
+    const x0 = -59, x1 = -45, z0 = 62, z1 = 70;
+    // 北墙留 3.5m 门洞（x -52.5..-49）
+    this._wall(-55.75, z0, 6.5, 0.55, H, 0, m, 'wall');
+    this._wall(-47.0, z0, 4.0, 0.55, H, 0, m, 'wall');
+    // 南 / 西 / 东墙
+    this._wall(-52, z1, 14.55, 0.55, H, 0, m, 'wall');
+    this._wall(x0, 66, 0.55, 8.55, H, 0, m, 'wall');
+    this._wall(x1, 66, 0.55, 8.55, H, 0, m, 'wall');
+    // 屋顶
+    this._solidBox({ x: -52, z: 66, w: 14.55, d: 8.55, h: 0.32, y: H + 0.16, mat: this.mats.roof, walkable: false, tag: 'roof' });
+    for (let bx = -57; bx <= -47; bx += 5) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.28, 8.2), this.mats.roofTrim);
+      beam.position.set(bx, H - 0.15, 66);
+      this.group.add(beam);
+    }
+    const skylight = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.06, 1.5), this.mats.lampCool);
+    skylight.position.set(-52, H + 0.36, 66);
+    this.group.add(skylight);
+    const pl = new THREE.PointLight(0xffcb94, 22, 16, 2);
+    pl.position.set(-52, 3.4, 66);
+    this.group.add(pl);
+    this.pointLights.push(pl);
+    // 室内水泵机组
+    this._solidBox({ x: -55.2, z: 67.2, w: 2.4, d: 1.7, h: 1.5, y: 0, mat: this.mats.metalDark, walkable: true, tag: 'generator' });
+    const pumpTop = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.18, 1.2), this.mats.metalMid);
+    pumpTop.position.set(-55.2, 1.58, 67.2);
+    this.group.add(pumpTop);
+    for (const [px, pz] of [[-53.6, 67.2], [-56.6, 64.2]]) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.6, 12), this.mats.steelRust);
+      pipe.rotation.z = Math.PI / 2;
+      pipe.position.set(px, 0.9, pz);
+      pipe.castShadow = true;
+      this.group.add(pipe);
+    }
+    this._addCrate(-47.2, 68.2, 1.3, 1.3, 0, 'metal');
+    this._addBarrel(-46.2, 63.6);
+    this._addBarrier(-52, 66.8, Math.PI / 2);
+    // 室外管线通向罐区（贴北墙外侧接入墙体，不挡门洞）
+    for (const [px, py] of [[-47.6, 0.75], [-48.2, 1.2]]) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 12, 10), this.mats.steelRust);
+      pipe.rotation.x = Math.PI / 2;
+      pipe.position.set(px, py, 56.4);
+      pipe.castShadow = true;
+      this.group.add(pipe);
+    }
+    // 招牌（朝北）
+    const signMat = new THREE.MeshBasicMaterial({ map: makeSignTexture('D 区 · 泵房', 'PUMP HOUSE D // 储罐区配套', { bg: '#15181d', fg: '#f4efe6', accent: '#9be564', width: 640, height: 190 }), toneMapped: false });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 1.7), signMat);
+    sign.position.set(-52, 3.55, z0 - 0.31);
+    sign.rotation.y = Math.PI;
+    this.group.add(sign);
+    // 周边掩体
+    this._addCrate(-43.2, 63.2, 1.35, 1.35, 0, 'metal');
+    this._addCrate(-43.2, 63.2, 1.2, 1.2, 1.35, 'wood');
+    this._addBarrier(-52, 73.6, 0);
+    this._addBarrel(-45.4, 71.6);
+    this._addBarrel(-44.6, 71.2);
+    this._addSandbags(-63.5, 70.5, 0, 2.8);
+  }
+
+  // ================= 新增障碍物：货运卡车与补充掩体 =================
+  _addTruck(x, z, rot = 0, color = 'olive') {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rot;
+    const bodyMat = this.mats.container[color] || this.mats.container.olive;
+    // 底盘
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.35, 2.0), this.mats.metalDark);
+    chassis.position.set(0, 0.72, 0);
+    chassis.castShadow = true;
+    g.add(chassis);
+    // 货厢
+    const cargo = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.75, 2.3), bodyMat);
+    cargo.position.set(-1.05, 1.67, 0);
+    cargo.castShadow = true;
+    cargo.receiveShadow = true;
+    g.add(cargo);
+    const cargoTop = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.1, 2.4), this.mats.roofTrim);
+    cargoTop.position.set(-1.05, 2.57, 0);
+    g.add(cargoTop);
+    for (const rx of [-2.5, -1.05, 0.4]) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.7, 2.36), this.mats.roofTrim);
+      rib.position.set(rx, 1.67, 0);
+      g.add(rib);
+    }
+    // 驾驶室
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.55, 2.15), this.mats.metalMid);
+    cab.position.set(1.85, 1.55, 0);
+    cab.castShadow = true;
+    g.add(cab);
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.66, 1.78), this.mats.glass);
+    windshield.position.set(2.78, 1.85, 0);
+    g.add(windshield);
+    for (const sz of [-1, 1]) {
+      const sideWin = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.52, 0.06), this.mats.glass);
+      sideWin.position.set(1.9, 1.9, sz * 1.1);
+      g.add(sideWin);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.2, 0.32), this.mats.lamp);
+      lamp.position.set(2.8, 1.05, sz * 0.72);
+      g.add(lamp);
+    }
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 2.25), this.mats.metalDark);
+    bumper.position.set(2.86, 0.74, 0);
+    g.add(bumper);
+    // 车轮
+    const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.34, 14);
+    wheelGeo.rotateX(Math.PI / 2);
+    for (const wx of [-1.9, 1.85]) {
+      for (const wz of [-1.05, 1.05]) {
+        const wheel = new THREE.Mesh(wheelGeo, this.mats.metalDark);
+        wheel.position.set(wx, 0.46, wz);
+        wheel.castShadow = true;
+        g.add(wheel);
+      }
+    }
+    this.group.add(g);
+    const swapped = Math.abs(Math.sin(rot)) > 0.7;
+    const w = swapped ? 2.4 : 6.0;
+    const d = swapped ? 6.0 : 2.4;
+    this._addCollider(x - w / 2, x + w / 2, z - d / 2, z + d / 2, 0, 2.6, { walkable: true, tag: 'truck' });
+  }
+
+  _buildExtraCover() {
+    // 三辆废弃货运卡车（车顶可攀爬）
+    this._addTruck(-21, 28, Math.PI / 2, 'olive');
+    this._addTruck(18.5, -10, Math.PI / 2, 'rust');
+    this._addTruck(2, -34, 0, 'sand');
+    // 北侧补充掩体
+    this._addCrate(8.0, -60.0, 1.35, 1.35, 0, 'metal');
+    this._addCrate(8.0, -60.0, 1.2, 1.2, 1.35, 'wood');
+    this._addBarrel(10.2, -58.6);
+    this._addBarrier(-5.0, -60.5, 0);
+    this._addSandbags(14.0, -66.0, 0, 2.8);
+    // 西侧 / 西南补充掩体
+    this._addCrate(-20.0, 38.5, 1.3, 1.3, 0, 'wood');
+    this._addBarrel(-18.4, 39.6);
+    this._addSandbags(-24.5, 34.0, 0, 2.8);
+    // 东侧 / 南侧补充掩体
+    this._addBarrier(21.0, 36.2, Math.PI / 2);
+    this._addCrate(34.4, 67.6, 1.3, 1.3, 0, 'wood');
+    this._addBarrel(36.2, 69.6);
+  }
+
   _buildPolesAndMast() {
     const poles = [
       [-19, 20], [19, 20], [-19, -20], [19, -20], [-66, -54], [14, -64], [74, 52], [-70, 62], [48, 28], [-30, 58],
@@ -1192,7 +1444,7 @@ export class World {
     const pts = [];
     const limit = this.half - 4;
     for (const c of this.colliders) {
-      if (!['container', 'barrier', 'crate', 'sandbag', 'tank', 'platform', 'wall', 'generator', 'shelf', 'table', 'bench', 'd2crate', 'd2barrel'].includes(c.tag)) continue;
+      if (!['container', 'barrier', 'crate', 'sandbag', 'tank', 'platform', 'wall', 'generator', 'shelf', 'table', 'bench', 'truck', 'building', 'd2crate', 'd2barrel'].includes(c.tag)) continue;
       const cx = (c.minX + c.maxX) / 2;
       const cz = (c.minZ + c.maxZ) / 2;
       const hw = (c.maxX - c.minX) / 2;

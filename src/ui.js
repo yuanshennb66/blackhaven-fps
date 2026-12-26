@@ -872,6 +872,7 @@ export class UI {
       container: '#42606b', wall: '#6a6e76', boundary: '#3a424c', platform: '#8a7350', tank: '#5d7168',
       barrier: '#89929d', sandbag: '#8d7d5f', crate: '#8b6c43', roof: '#3a3f46', lowwall: '#6d747d', backstop: '#555c65',
       generator: '#7c5a3c', shelf: '#5f656d', table: '#5f656d', bench: '#5f656d', mast: '#a36a30',
+      truck: '#6f7f8c', building: '#8a8f96',
     };
     for (const col of world.colliders) {
       if (col.tag === 'roof' || col.minY > 1.8) continue;

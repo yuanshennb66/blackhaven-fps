@@ -6,14 +6,22 @@ def edge_steel(m) = m | mat("bfly_edge", color=(0.8, 0.83, 0.88), metallic=0.98,
 def handle(m) = m | mat("bfly_handle", color=(0.045, 0.06, 0.105), metallic=0.55, roughness=0.42)
 def inlay(m) = m | mat("bfly_inlay", color=(0.2, 0.56, 0.84), metallic=0.45, roughness=0.32)
 def pin(m) = m | mat("bfly_pin", color=(0.68, 0.71, 0.75), metallic=0.95, roughness=0.2)
+# Additional finish layers for small hardware / trim
+def bright(m) = m | mat("bfly_bright", color=(0.84, 0.86, 0.9), metallic=0.98, roughness=0.12)
+def brushed(m) = m | mat("bfly_brushed", color=(0.44, 0.46, 0.5), metallic=0.94, roughness=0.36)
+def blackti(m) = m | mat("bfly_blackti", color=(0.036, 0.038, 0.044), metallic=0.86, roughness=0.4)
+def brass(m) = m | mat("bfly_brass", color=(0.82, 0.64, 0.28), metallic=0.9, roughness=0.26)
 
 # ================= BLADE =================
 _blade_p = fillet2d([(0.02,0.03,0.002),(0.14,0.03,0.002),(0.185,0.022,0.014),(0.242,-0.006,0.002),(0.208,-0.022,0.01),(0.135,-0.03,0.02),(0.02,-0.026,0.003)], segs=6)
 _blade_raw = extrude2d(_blade_p, -0.0034, 0.0034, plane="xz")
 _fuller = extrude2d(slot2d(0.085, 0.01, at=(0.09, 0.008)), -0.01, 0.01, plane="xz")
-blade = _blade_raw | cut(_fuller) | blade_steel()
+# Spine jimping notches and sharpening choil
+_jimp_cut = union([box(0.003, 0.02, 0.006, at=(0.0405 + i * 0.009, 0, 0.0305)) for i in range(5)])
+_choil_cut = cyl(0.0045, 0.02, 28, axis="y", at=(0.031, 0, -0.028))
+blade = _blade_raw | cut(_fuller) | cut(_jimp_cut) | cut(_choil_cut) | blade_steel()
 _edge_p = fillet2d([(0.02,-0.0225,0.001),(0.135,-0.0265,0.001),(0.208,-0.0195,0.001),(0.243,-0.007,0.001),(0.208,-0.0235,0.007),(0.135,-0.031,0.016),(0.02,-0.028,0.002)], segs=6)
-edge = extrude2d(_edge_p, -0.0038, 0.0038, plane="xz") | edge_steel()
+edge = extrude2d(_edge_p, -0.0038, 0.0038, plane="xz") | cut(_choil_cut) | edge_steel()
 
 # ================= TANG =================
 _tang_raw = box(0.036, 0.05, 0.03, at=(0.012, 0, 0.0)) | bevel(vertical, 0.004, segs=2)
@@ -28,7 +36,72 @@ handles = union([_ha, _hb])
 _inlay_a = box(0.066, 0.004, 0.009, at=(-0.095, -0.0245, 0.0)) | inlay()
 _inlay_b = box(0.066, 0.004, 0.009, at=(-0.095, 0.0245, 0.0)) | inlay()
 inlays = union([_inlay_a, _inlay_b])
-_pivots_raw = union([cyl(0.006, 0.054, 16, axis="y", at=(-0.02, 0, 0.0)), cyl(0.005, 0.054, 16, axis="y", at=(-0.152, 0, 0.0))])
+_pivots_raw = union([cyl(0.006, 0.054, 24, axis="y", at=(-0.02, 0, 0.0)), cyl(0.005, 0.054, 24, axis="y", at=(-0.152, 0, 0.0))])
 pivots = _pivots_raw | pin()
 _latch_raw = box(0.03, 0.028, 0.012, at=(-0.168, 0, 0.0)) | bevel(vertical, 0.003, segs=1)
 latch = _latch_raw | pin()
+
+# ================= BLADE DETAILS =================
+# Machined fuller trim frame around the through-slot
+_fuller_trim = slot2d(0.095, 0.02, at=(0.09, 0.008)) | cut2d(slot2d(0.085, 0.01, at=(0.09, 0.008))) | extrude2d(-0.0040, 0.0040, plane="xz")
+blade_fullers = _fuller_trim | brushed()
+
+# Polished clip-point swedge
+_swedge_p = fillet2d([(0.150,0.0272,0.0015),(0.186,0.0200,0.002),(0.2375,-0.0055,0.001),(0.2330,-0.0075,0.001),(0.190,0.0148,0.002),(0.152,0.0212,0.0015)], segs=4)
+blade_swedge = extrude2d(_swedge_p, -0.0038, 0.0038, plane="xz") | bright()
+
+# Raised spine teeth between the jimping notches
+_spine_teeth_raw = union([box(0.0045, 0.0074, 0.0032, at=(0.036 + i * 0.009, 0, 0.0305)) for i in range(6)])
+blade_spine_jimping = _spine_teeth_raw | brushed()
+
+# Bright bushing ring lining the sharpening choil
+_choil_ring = circle2d(0.0054, segs=28) | cut2d(circle2d(0.0045, segs=28)) | extrude2d(-0.0041, 0.0041, plane="xz") | move(0.031, 0, -0.028)
+blade_choil = _choil_ring | bright()
+
+# Satin grind line above the cutting bevel
+_grind_p = fillet2d([(0.036,-0.0226,0.0005),(0.135,-0.0264,0.0005),(0.208,-0.0193,0.0005),(0.236,-0.0092,0.0005),(0.234,-0.0077,0.0005),(0.208,-0.0178,0.0005),(0.135,-0.0249,0.0005),(0.036,-0.0211,0.0005)], segs=3)
+blade_grind_line = extrude2d(_grind_p, -0.0036, 0.0036, plane="xz") | brushed()
+
+# Laser-etched maker marks on both flats
+_etch_raw = union([box(0.010, 0.0072, 0.0014, at=(0.032, 0, 0.022)), box(0.0045, 0.0072, 0.0014, at=(0.0405, 0, 0.022)), box(0.0018, 0.0072, 0.0014, at=(0.0455, 0, 0.022))])
+blade_etch = _etch_raw | bright()
+
+# ================= TANG DETAILS =================
+_tinlay_raw = union([box(0.026, 0.0025, 0.005, at=(0.012, s * 0.0255, 0.0)) for s in [-1, 1]])
+tang_inlay = _tinlay_raw | inlay()
+_tscrew_raw = union([cyl(0.0035, 0.003, 6, axis="y", at=(0.006, s * 0.0258, 0.0095)) for s in [-1, 1]] + [cyl(0.0035, 0.003, 6, axis="y", at=(0.020, s * 0.0258, -0.0095)) for s in [-1, 1]])
+tang_screws = _tscrew_raw | bright()
+
+# ================= PIVOT HARDWARE =================
+# Pivot cap screws + hex sockets on the outer handle faces
+_pscrew_raw = union([cyl(0.008, 0.004, 20, axis="y", at=(-0.02, s * 0.0285, 0.0)) for s in [-1, 1]] + [cyl(0.007, 0.004, 20, axis="y", at=(-0.152, s * 0.0285, 0.0)) for s in [-1, 1]])
+pivot_screws = _pscrew_raw | bright()
+_psocket_raw = union([cyl(0.0036, 0.002, 6, axis="y", at=(-0.02, s * 0.0300, 0.0)) for s in [-1, 1]] + [cyl(0.003, 0.002, 6, axis="y", at=(-0.152, s * 0.0300, 0.0)) for s in [-1, 1]])
+pivot_sockets = _psocket_raw | blackti()
+# Bronze pivot washers on the inner faces of both handles
+_pwasher_raw = union([pipe(0.0095, 0.006, 0.002, segs=20) | rot(90, 0, 0) | move(-0.02, s * 0.0065, 0.0) for s in [-1, 1]] + [pipe(0.0085, 0.005, 0.002, segs=20) | rot(90, 0, 0) | move(-0.152, s * 0.0065, 0.0) for s in [-1, 1]])
+pivot_washers = _pwasher_raw | brass()
+
+# ================= HANDLE DETAILS =================
+# Bright liner trim along the inner slot edges of both handles
+_slot_trim_raw = union([box(0.088, 0.0164, 0.0028, at=(-0.095, s * 0.015, k * 0.0078)) for s in [-1, 1] for k in [-1, 1]])
+handle_slot_trim = _slot_trim_raw | bright()
+# Scale screws along the top and bottom rails + hex sockets
+_hscrew_raw = union([cyl(0.0036, 0.003, 16, axis="y", at=(x, s * 0.0242, k * 0.012)) for x in [-0.125, -0.095, -0.065] for s in [-1, 1] for k in [-1, 1]])
+handle_screws = _hscrew_raw | bright()
+_hsocket_raw = union([cyl(0.0018, 0.002, 6, axis="y", at=(x, s * 0.0253, k * 0.012)) for x in [-0.125, -0.095, -0.065] for s in [-1, 1] for k in [-1, 1]])
+handle_screw_sockets = _hsocket_raw | blackti()
+# Thumb grip ridges on the handle edges near the pivot
+_grip_ridge_raw = union([box(0.003, 0.018, 0.0028, at=(x, s * 0.015, k * 0.0176)) for x in [-0.050, -0.0455, -0.041, -0.0365] for s in [-1, 1] for k in [-1, 1]])
+handle_grip_ridges = _grip_ridge_raw | brushed()
+# Small screws pinning the blue inlays
+_inlay_screw_raw = union([cyl(0.0026, 0.002, 14, axis="y", at=(x, s * 0.0268, 0.0)) for x in [-0.122, -0.068] for s in [-1, 1]])
+inlay_screws = _inlay_screw_raw | bright()
+
+# ================= LATCH DETAILS =================
+_latch_pin_raw = cyl(0.0038, 0.034, 16, axis="y", at=(-0.157, 0, 0.0))
+latch_pin = _latch_pin_raw | bright()
+_latch_screw_raw = union([cyl(0.0032, 0.0026, 6, axis="y", at=(-0.176, s * 0.0148, 0.0)) for s in [-1, 1]])
+latch_screws = _latch_screw_raw | bright()
+_latch_guard_raw = union([box(0.016, 0.0025, 0.007, at=(-0.164, s * 0.0148, 0.0)) for s in [-1, 1]])
+latch_guard = _latch_guard_raw | inlay()

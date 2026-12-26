@@ -6,6 +6,12 @@ def edge_steel(m) = m | mat("dag_edge", color=(0.78, 0.8, 0.84), metallic=0.98, 
 def guard_steel(m) = m | mat("dag_guard", color=(0.05, 0.055, 0.065), metallic=0.88, roughness=0.32)
 def grip(m) = m | mat("dag_grip", color=(0.028, 0.03, 0.035), metallic=0.1, roughness=0.86)
 def accent(m) = m | mat("dag_accent", color=(0.86, 0.42, 0.12), metallic=0.35, roughness=0.4)
+# Additional finish layers for small hardware / trim
+def bright(m) = m | mat("dag_bright", color=(0.76, 0.78, 0.82), metallic=0.98, roughness=0.14)
+def brushed(m) = m | mat("dag_brushed", color=(0.42, 0.44, 0.48), metallic=0.94, roughness=0.36)
+def blackti(m) = m | mat("dag_blackti", color=(0.038, 0.04, 0.046), metallic=0.86, roughness=0.4)
+def g10(m) = m | mat("dag_g10", color=(0.075, 0.08, 0.09), metallic=0.06, roughness=0.9)
+def cord(m) = m | mat("dag_cord", color=(0.1, 0.105, 0.08), metallic=0.0, roughness=0.92)
 
 # ================= DOUBLE-EDGED BLADE =================
 _blade_p = fillet2d([(0.02,0.024,0.004),(0.17,0.024,0.006),(0.21,0.016,0.02),(0.28,0.0,0.003),(0.21,-0.016,0.02),(0.17,-0.024,0.006),(0.02,-0.024,0.004)], segs=6)
@@ -14,7 +20,9 @@ _fuller = extrude2d(slot2d(0.115, 0.007, at=(0.1, 0.0)), -0.01, 0.01, plane="xz"
 blade = _blade_raw | cut(_fuller) | blade_steel()
 _edge_t = fillet2d([(0.03,0.017,0.001),(0.17,0.017,0.002),(0.212,0.011,0.004),(0.275,0.0,0.001),(0.212,0.02,0.004),(0.17,0.028,0.004),(0.03,0.028,0.002)], segs=6)
 _edge_b = fillet2d([(0.03,-0.017,0.001),(0.17,-0.017,0.002),(0.212,-0.011,0.004),(0.275,0.0,0.001),(0.212,-0.02,0.004),(0.17,-0.028,0.004),(0.03,-0.028,0.002)], segs=6)
-edges = union([extrude2d(_edge_t, -0.0046, 0.0046, plane="xz"), extrude2d(_edge_b, -0.0046, 0.0046, plane="xz")]) | edge_steel()
+# Ricasso jimping notches cut into both cutting edges near the guard
+_jimp_cut = union([box(0.003, 0.02, 0.007, at=(0.036 + i * 0.007, 0, s * 0.0295)) for i in range(5) for s in [-1, 1]])
+edges = union([extrude2d(_edge_t, -0.0046, 0.0046, plane="xz"), extrude2d(_edge_b, -0.0046, 0.0046, plane="xz")]) | cut(_jimp_cut) | edge_steel()
 
 # ================= CROSSGUARD =================
 _guard_raw = box(0.024, 0.08, 0.02, at=(0.012, 0, 0.0)) | bevel(vertical, 0.004, segs=2)
@@ -28,8 +36,84 @@ _ribs_raw = union([box(0.012, 0.034, 0.054, at=(-0.122 + i * 0.022, 0, 0)) | bev
 ribs = _ribs_raw | guard_steel()
 _pommel_raw = box(0.018, 0.038, 0.05, at=(-0.146, 0, 0.0)) | bevel(vertical, 0.004, segs=2)
 pommel = _pommel_raw | guard_steel()
-_ring_raw = torus(0.015, 0.004, segs=20, rings=8) | rot(90, 0, 0)
+_ring_raw = torus(0.015, 0.004, segs=28, rings=12) | rot(90, 0, 0)
 lanyard_ring = _ring_raw | move(-0.17, 0, 0.0) | edge_steel()
-_marker_l = cyl(0.004, 0.004, 14, axis="y", at=(-0.03, -0.016, 0.012)) | accent()
-_marker_r = cyl(0.004, 0.004, 14, axis="y", at=(-0.03, 0.016, 0.012)) | accent()
+_marker_l = cyl(0.004, 0.004, 20, axis="y", at=(-0.03, -0.016, 0.012)) | accent()
+_marker_r = cyl(0.004, 0.004, 20, axis="y", at=(-0.03, 0.016, 0.012)) | accent()
 markers = union([_marker_l, _marker_r])
+
+# ================= BLADE DETAILS =================
+# Raised center ridge (stiletto mid-rib) at ricasso and toward the point
+_ridge_a = fillet2d([(0.021,0.0028,0.0004),(0.040,0.0028,0.0004),(0.040,-0.0028,0.0004),(0.021,-0.0028,0.0004)], segs=3)
+_ridge_b = fillet2d([(0.158,0.0026,0.0006),(0.262,0.0005,0.0002),(0.262,-0.0005,0.0002),(0.158,-0.0026,0.0006)], segs=3)
+blade_center_ridge = union([extrude2d(_ridge_a, -0.0052, 0.0052, plane="xz"), extrude2d(_ridge_b, -0.0052, 0.0052, plane="xz")]) | brushed()
+
+# Twin side fullers (dark milled grooves with brushed chamfer trim)
+_ft_outer = union([extrude2d(slot2d(0.094, 0.008, at=(0.105, s * 0.010)), -0.0045, 0.0045, plane="xz") for s in [-1, 1]])
+_ft_inner = union([extrude2d(slot2d(0.086, 0.004, at=(0.105, s * 0.010)), -0.01, 0.01, plane="xz") for s in [-1, 1]])
+blade_fuller_trim = _ft_outer | cut(_ft_inner) | brushed()
+blade_fullers = union([extrude2d(slot2d(0.086, 0.004, at=(0.105, s * 0.010)), -0.0044, 0.0044, plane="xz") for s in [-1, 1]]) | blackti()
+
+# Raised jimping teeth between the ricasso notches on both edges
+_jimp_teeth = union([box(0.003, 0.0092, 0.003, at=(0.0395 + i * 0.007, 0, s * 0.0282)) for i in range(4) for s in [-1, 1]])
+blade_jimping = _jimp_teeth | bright()
+
+# Polished needle-point facet near the tip
+_tip_p = fillet2d([(0.200,0.0,0.001),(0.214,0.0085,0.001),(0.265,0.0,0.001),(0.214,-0.0085,0.001)], segs=4)
+blade_tip_facet = extrude2d(_tip_p, -0.0048, 0.0048, plane="xz") | bright()
+
+# Laser-etched ricasso marks on both flats (upper and lower)
+_etch_raw = union([box(0.008, 0.0092, 0.0016, at=(0.032, 0, s * 0.0135)) for s in [-1, 1]] + [box(0.004, 0.0092, 0.0016, at=(0.0385, 0, s * 0.0135)) for s in [-1, 1]] + [box(0.0018, 0.0092, 0.0016, at=(0.0422, 0, s * 0.0135)) for s in [-1, 1]])
+blade_etch = _etch_raw | bright()
+
+# Accent blade collar wrapping the blade base at the guard face
+_collar_p = box(0.006, 0.016, 0.036, at=(0.025, 0, 0)) | bevel(vertical, 0.0018, segs=2)
+blade_collar = _collar_p | accent()
+
+# ================= GUARD DETAILS =================
+# Accent medallion plates on both guard faces
+_gtip_raw = union([box(0.014, 0.034, 0.003, at=(0.012, 0, s * 0.0108)) for s in [-1, 1]])
+guard_tip = _gtip_raw | accent()
+# Socket cap screws through the quillons
+_gscrew_raw = union([cyl(0.0036, 0.003, 16, axis="z", at=(0.012, s * 0.012, f * 0.0112)) for s in [-1, 1] for f in [-1, 1]])
+guard_screws = _gscrew_raw | bright()
+_gsocket_raw = union([cyl(0.0018, 0.002, 6, axis="z", at=(0.012, s * 0.012, f * 0.0124)) for s in [-1, 1] for f in [-1, 1]])
+guard_screw_sockets = _gsocket_raw | blackti()
+# Knurled grip ridges on both guard faces
+_gknurl_raw = union([box(0.013, 0.0022, 0.0026, at=(0.012, s * (0.0205 + k * 0.0045), f * 0.0116)) for s in [-1, 1] for f in [-1, 1] for k in range(4)])
+guard_knurl = _gknurl_raw | brushed()
+
+# ================= GRIP DETAILS =================
+# Metal ferrule closing the grip-to-guard gap + accent band
+_gferrule_raw = box(0.018, 0.032, 0.046, at=(-0.006, 0, 0)) | bevel(vertical, 0.003, segs=2)
+grip_ferrule = _gferrule_raw | blackti()
+_gcollar_raw = box(0.0035, 0.035, 0.049, at=(-0.0125, 0, 0)) | bevel(vertical, 0.0012, segs=1)
+grip_collar = _gcollar_raw | accent()
+
+# Grip screws in the scale gaps + hex sockets
+_grscrew_raw = union([cyl(0.004, 0.003, 18, axis="y", at=(x, s * 0.0158, 0.0)) for x in [-0.111, -0.067] for s in [-1, 1]])
+grip_screws = _grscrew_raw | bright()
+_grsocket_raw = union([cyl(0.0019, 0.0018, 6, axis="y", at=(x, s * 0.0170, 0.0)) for x in [-0.111, -0.067] for s in [-1, 1]])
+grip_screw_sockets = _grsocket_raw | blackti()
+# Accent inlay inserts in the remaining scale gaps
+_grinlay_raw = union([box(0.0085, 0.003, 0.008, at=(x, s * 0.0156, 0.0)) for x in [-0.089, -0.045] for s in [-1, 1]])
+grip_inlays = _grinlay_raw | accent()
+
+# Anti-slip chevron ridges on the rib scales
+_gtex_up = [box(0.004, 0.0028, 0.010) | rot(0, 26, 0) | move(-0.122 + i * 0.022, s * 0.0174, 0.020) for i in range(5) for s in [-1, 1]]
+_gtex_dn = [box(0.004, 0.0028, 0.010) | rot(0, -26, 0) | move(-0.122 + i * 0.022, s * 0.0174, -0.020) for i in range(5) for s in [-1, 1]]
+grip_texture = union(_gtex_up + _gtex_dn) | g10()
+
+# ================= POMMEL DETAILS =================
+_pommel_spike_raw = cone(0.001, 0.004, 0.008, segs=20) | move(-0.146, 0, -0.0285)
+pommel_spike = _pommel_spike_raw | bright()
+_pommel_collar_raw = cyl(0.0055, 0.0028, 20, at=(-0.146, 0, -0.0258))
+pommel_spike_collar = _pommel_collar_raw | blackti()
+_pommel_screw_raw = union([cyl(0.0038, 0.003, 6, axis="y", at=(-0.146, s * 0.0198, 0.010)) for s in [-1, 1]])
+pommel_screws = _pommel_screw_raw | bright()
+
+# ================= LANYARD CORD =================
+_cord_raw = torus(0.011, 0.0026, segs=28, rings=10) | rot(90, 0, 0) | move(-0.183, 0, -0.010)
+lanyard_cord = _cord_raw | cord()
+_bead_raw = cyl(0.0038, 0.006, 16, at=(-0.183, 0, -0.0225))
+lanyard_bead = _bead_raw | accent()

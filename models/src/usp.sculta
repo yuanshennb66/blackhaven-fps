@@ -5,6 +5,8 @@ def steel(m) = m | mat("usp_slide", color=(0.13, 0.14, 0.16), metallic=0.88, rou
 def darksteel(m) = m | mat("usp_black", color=(0.04, 0.043, 0.05), metallic=0.84, roughness=0.34)
 def polymer(m) = m | mat("usp_polymer", color=(0.028, 0.03, 0.035), metallic=0.08, roughness=0.74)
 def rubber(m) = m | mat("usp_rubber", color=(0.015, 0.017, 0.02), metallic=0.0, roughness=0.93)
+def rubber_hi(m) = m | mat("usp_rubber_grip", color=(0.03, 0.032, 0.036), metallic=0.0, roughness=0.8)
+def bright(m) = m | mat("usp_bright", color=(0.42, 0.43, 0.45), metallic=0.95, roughness=0.2)
 def tritium(m) = m | mat("p9_tritium", color=(0.5, 1.0, 0.6), metallic=0.0, roughness=0.3, emissive=(0.3, 0.95, 0.45))
 
 # ================= SLIDE =================
@@ -15,15 +17,25 @@ _serr_rear = [box(0.004, 0.04, 0.038, at=(-0.088 + i * 0.008, 0, 0.11)) for i in
 _serr_front = [box(0.004, 0.04, 0.03, at=(0.078 + i * 0.008, 0, 0.111)) for i in range(4)]
 slide = _slide_raw | cut(_ejection) | cut(_serr_rear) | cut(_serr_front) | steel()
 
+# Raised sight rib along the slide top + rear slide plate
+slide_rib = union([box(0.076, 0.010, 0.005, at=(-0.036, 0, 0.137)), box(0.026, 0.010, 0.005, at=(0.075, 0, 0.137))]) | bevel(vertical, 0.0015, segs=1) | steel()
+slide_cap = box(0.010, 0.03, 0.042, at=(-0.105, 0, 0.113)) | darksteel() | bevel(vertical, 0.003, segs=2)
+
 # ================= BARREL / SUPPRESSOR =================
 chamber = box(0.06, 0.028, 0.022, at=(0.03, 0, 0.126)) | steel() | bevel(vertical, 0.002, segs=1)
-barrel = cyl(0.0105, 0.16, 24, axis="x", at=(0.125, 0, 0.112)) | darksteel()
-thread_collar = cyl(0.013, 0.024, 24, axis="x", at=(0.207, 0, 0.112)) | steel()
-_supp_raw = cyl(0.024, 0.115, 28, axis="x", at=(0.268, 0, 0.112))
-_supp_grooves = [torus(0.024, 0.0026, segs=28, rings=6) | rot(0, 90, 0) | move(0.232 + i * 0.03, 0, 0.112) for i in range(3)]
+barrel = cyl(0.0105, 0.16, 32, axis="x", at=(0.125, 0, 0.112)) | darksteel()
+thread_collar = cyl(0.013, 0.024, 32, axis="x", at=(0.207, 0, 0.112)) | steel()
+_supp_raw = cyl(0.024, 0.115, 36, axis="x", at=(0.268, 0, 0.112))
+_supp_grooves = [torus(0.024, 0.0026, segs=32, rings=6) | rot(0, 90, 0) | move(0.232 + i * 0.03, 0, 0.112) for i in range(3)]
 suppressor = _supp_raw | cut(_supp_grooves) | darksteel()
-supp_cap = cyl(0.026, 0.018, 28, axis="x", at=(0.317, 0, 0.112)) | steel()
-supp_bore = cyl(0.008, 0.012, 20, axis="x", at=(0.322, 0, 0.112)) | polymer()
+supp_cap = cyl(0.026, 0.018, 36, axis="x", at=(0.317, 0, 0.112)) | steel()
+supp_bore = cyl(0.008, 0.012, 28, axis="x", at=(0.322, 0, 0.112)) | polymer()
+# Suppressor raised bands, front crown ring, thread adapter knurl, slide muzzle bushing
+supp_bands = union([torus(0.024, 0.0022, segs=24, rings=6) | rot(0, 90, 0) | move(0.219 + i * 0.029, 0, 0.112) for i in range(3)]) | steel()
+supp_crown = pipe(0.020, 0.012, 0.004, axis="x", at=(0.3265, 0, 0.112)) | bright()
+_barrel_nut_notches = [box(0.006, 0.003, 0.004) | move(0, 0, 0.0148) | rot(45 * k, 0, 0) | move(0.2035, 0, 0.112) for k in range(8)]
+barrel_nut = cyl(0.0145, 0.008, 28, axis="x", at=(0.2035, 0, 0.112)) | cut(_barrel_nut_notches) | steel()
+muzzle_bushing = cyl(0.0145, 0.008, 28, axis="x", at=(0.124, 0, 0.112)) | steel()
 
 # ================= FRAME + GRIP =================
 _frame_p = fillet2d([(-0.114,0.07,0.008),(-0.1,0.088,0.004),(0.108,0.088,0.004),(0.114,0.076,0.006),(0.112,0.056,0.006),(0.06,0.05,0.004),(0.02,0.04,0.006),(-0.02,0.044,0.006),(-0.07,0.058,0.008),(-0.116,0.06,0.01)], segs=5)
@@ -37,7 +49,22 @@ _wrap_p = fillet2d([(-0.108,-0.056,0.012),(-0.034,-0.068,0.012),(-0.018,-0.044,0
 grip_wrap = extrude2d(_wrap_p, -0.02, 0.02, plane="xz") | rubber() | bevel(vertical, 0.004, segs=2)
 _tex_raw = union([box(0.006, 0.044, 0.006, at=(-0.09 + i * 0.013, 0, -0.046 + i * 0.013)) | rot(0, 22, 0) for i in range(6)])
 grip_tex = _tex_raw | rubber()
+# Diamond stipple studs on both grip panels
+_stip = [(-0.092,-0.050),(-0.078,-0.050),(-0.064,-0.050),(-0.050,-0.050),
+         (-0.098,-0.040),(-0.084,-0.040),(-0.070,-0.040),(-0.056,-0.040),(-0.042,-0.040),
+         (-0.098,-0.030),(-0.084,-0.030),(-0.070,-0.030),(-0.056,-0.030),(-0.042,-0.030),
+         (-0.098,-0.020),(-0.084,-0.020),(-0.070,-0.020),(-0.056,-0.020),(-0.042,-0.020),
+         (-0.096,-0.010),(-0.082,-0.010),(-0.068,-0.010),(-0.054,-0.010),(-0.040,-0.010),
+         (-0.09,0.0),(-0.076,0.0),(-0.062,0.0),(-0.048,0.0)]
+grip_stipple = union([box(0.0042, 0.003, 0.0042) | rot(0, 45, 0) | move(x, sy, z) for (x, z) in _stip for sy in [-0.0205, 0.0205]]) | rubber_hi()
+# Slotted grip panel screws (3 per side)
+_gs_pos = [(-0.096, -0.044, 30), (-0.046, -0.036, -20), (-0.072, -0.010, 65)]
+_gs_heads = [cyl(0.0048, 0.004, 16, axis="y", at=(x, sy, z)) for (x, z, a) in _gs_pos for sy in [-0.0206, 0.0206]]
+_gs_slots = [box(0.0013, 0.005, 0.008) | rot(0, a, 0) | move(x, sy, z) for (x, z, a) in _gs_pos for sy in [-0.0224, 0.0224]]
+grip_screws = union(_gs_heads) | cut(_gs_slots) | bright()
 _backstrap = box(0.012, 0.038, 0.115, at=(-0.11, 0, -0.01)) | rot(0, -16, 0) | rubber() | bevel(vertical, 0.004, segs=2)
+backstrap_ribs = union([box(0.005, 0.036, 0.009) | rot(0, 20, 0) | move(-0.1195 + i * 0.004, 0, -0.0405 + i * 0.011) for i in range(4)]) | rubber_hi()
+lanyard_loop = torus(0.006, 0.0018, segs=16, rings=6) | rot(90, 0, 0) | move(-0.116, 0, -0.070) | steel()
 
 # ================= TRIGGER / CONTROLS =================
 _guard_p = fillet2d([(-0.052,0.07,0.008),(0.034,0.07,0.008),(0.036,0.052,0.008),(0.02,0.02,0.016),(-0.03,0.02,0.016),(-0.06,0.044,0.01)], segs=6)
@@ -46,21 +73,36 @@ trigger_guard = extrude2d(_guard_p, -0.011, 0.011, plane="xz") | cut(extrude2d(_
 _trigger_p = fillet2d([(-0.017,0.068,0.004),(-0.007,0.068,0.004),(-0.002,0.048,0.005),(-0.012,0.036,0.007),(-0.022,0.04,0.007)], segs=5)
 trigger = extrude2d(_trigger_p, -0.0055, 0.0055, plane="xz") | darksteel()
 
-# ================= MAGAZINE BASEPLATE =================
-mag_base = box(0.094, 0.04, 0.016, at=(-0.07, 0, -0.084)) | rot(0, -14, 0) | polymer() | bevel(vertical, 0.004, segs=2)
-mag_base_plate = box(0.098, 0.044, 0.007, at=(-0.073, 0, -0.093)) | rot(0, -14, 0) | steel() | bevel(vertical, 0.002, segs=1)
-_mag_rel = cyl(0.008, 0.006, 16, axis="y", at=(-0.036, -0.019, 0.062)) | darksteel()
-_slide_stop = union([box(0.052, 0.007, 0.009, at=(-0.008, -0.019, 0.081)), box(0.022, 0.009, 0.014, at=(-0.036, -0.02, 0.084))]) | darksteel()
-_takedown = cyl(0.006, 0.038, 16, axis="y", at=(0.03, 0, 0.078)) | darksteel()
-hammer = box(0.016, 0.012, 0.034, at=(-0.108, 0, 0.126)) | rot(0, 18, 0) | darksteel() | bevel(vertical, 0.003, segs=1)
+# Magazine baseplate (seated flush under the grip) + release + slide stop + pins
+mag_base = box(0.082, 0.039, 0.014, at=(-0.07, 0, -0.086)) | polymer() | bevel(vertical, 0.003, segs=2)
+mag_base_plate = box(0.088, 0.043, 0.007, at=(-0.07, 0, -0.0955)) | steel() | bevel(vertical, 0.002, segs=1)
+mag_base_ribs = union([box(0.006, 0.045, 0.004, at=(-0.1 + i * 0.03, 0, -0.1005)) for i in range(3)]) | bevel(vertical, 0.001, segs=1) | polymer()
+_mr_ring = cyl(0.0082, 0.0035, 24, axis="y", at=(-0.034, -0.0178, 0.063))
+_mr_btn = cyl(0.0058, 0.0045, 24, axis="y", at=(-0.034, -0.0205, 0.063))
+mag_release = union([_mr_ring, _mr_btn]) | cut([box(0.0014, 0.005, 0.011) | rot(0, 35, 0) | move(-0.034, -0.0228, 0.063), box(0.0014, 0.005, 0.011) | rot(0, -55, 0) | move(-0.034, -0.0228, 0.063)]) | bright()
+_ss_lever = box(0.05, 0.005, 0.007, at=(-0.004, -0.0188, 0.082)) | bevel(vertical, 0.001, segs=1)
+_ss_pad = box(0.022, 0.006, 0.013, at=(-0.036, -0.0198, 0.084)) | bevel(vertical, 0.0015, segs=1)
+_ss_ribs = [box(0.0022, 0.002, 0.011, at=(-0.043 + i * 0.0045, -0.0228, 0.084)) for i in range(4)]
+slide_stop = union([_ss_lever, _ss_pad] + _ss_ribs) | bright()
+takedown_pin = union([cyl(0.0045, 0.036, 20, axis="y", at=(0.03, 0, 0.079)), cyl(0.0062, 0.003, 20, axis="y", at=(0.03, -0.0178, 0.079)), cyl(0.0062, 0.0022, 20, axis="y", at=(0.03, 0.0172, 0.079))]) | cut([box(0.009, 0.004, 0.0014) | rot(0, 25, 0) | move(0.03, -0.0193, 0.079)]) | bright()
+def pin_y(x, z, r) = union([cyl(r, 0.0355, 16, axis="y", at=(x, 0, z)), cyl(r + 0.0013, 0.0026, 16, axis="y", at=(x, 0.01775, z)), cyl(r + 0.0013, 0.0026, 16, axis="y", at=(x, -0.01775, z))])
+frame_pins = union([pin_y(0.066, 0.066, 0.004), pin_y(-0.052, 0.068, 0.0036), pin_y(0.05, 0.076, 0.003)]) | bright()
+hammer = union([box(0.013, 0.010, 0.044) | rot(0, 8, 0) | move(-0.111, 0, 0.106), box(0.014, 0.012, 0.006) | rot(0, 8, 0) | move(-0.117, 0, 0.131), box(0.006, 0.012, 0.004) | rot(0, 8, 0) | move(-0.1195, 0, 0.135)]) | bright()
 
 # ================= UNDER-BARREL RAIL =================
 _rail_p = box(0.085, 0.03, 0.014, at=(0.066, 0, 0.047)) | polymer()
 _rail_slots = [box(0.008, 0.036, 0.008, at=(0.036 + i * 0.017, 0, 0.047)) for i in range(4)]
 rail = _rail_p | cut(_rail_slots) | bevel(vertical, 0.002, segs=1)
+rail_bolt = cyl(0.0035, 0.032, 16, axis="y", at=(0.028, 0, 0.047)) | bright()
 
 # ================= LOW-PROFILE 3-DOT SIGHTS =================
 _rear_sight = union([box(0.014, 0.034, 0.012, at=(-0.088, 0, 0.146)) | darksteel(), box(0.012, 0.008, 0.016, at=(-0.088, -0.011, 0.154)) | darksteel(), box(0.012, 0.008, 0.016, at=(-0.088, 0.011, 0.154)) | darksteel(), box(0.004, 0.004, 0.004, at=(-0.086, -0.011, 0.157)) | tritium(), box(0.004, 0.004, 0.004, at=(-0.086, 0.011, 0.157)) | tritium()])
 _front_sight = union([box(0.012, 0.01, 0.018, at=(0.102, 0, 0.142)) | darksteel(), box(0.004, 0.005, 0.005, at=(0.102, 0, 0.157)) | tritium()])
 rear_sight = _rear_sight
 front_sight = _front_sight
+rear_sight_dovetail = box(0.026, 0.036, 0.006, at=(-0.088, 0, 0.1375)) | bevel(vertical, 0.0015, segs=1) | darksteel()
+front_sight_dovetail = box(0.02, 0.022, 0.006, at=(0.102, 0, 0.1375)) | bevel(vertical, 0.0015, segs=1) | darksteel()
+front_sight_guard = union([box(0.008, 0.0032, 0.022, at=(0.102, -0.0082, 0.147)) | bevel(vertical, 0.001, segs=1), box(0.008, 0.0032, 0.022, at=(0.102, 0.0082, 0.147)) | bevel(vertical, 0.001, segs=1)]) | darksteel()
+_ext_bar = box(0.03, 0.005, 0.007, at=(0.002, 0.0165, 0.13)) | bevel(vertical, 0.001, segs=1)
+_ext_pivot = cyl(0.0036, 0.005, 16, axis="y", at=(0.019, 0.0165, 0.13))
+extractor = union([_ext_bar, _ext_pivot]) | bright()

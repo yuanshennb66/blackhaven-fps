@@ -3,6 +3,7 @@ units("m")
 
 def steel(m) = m | mat("ssg_steel", color=(0.1, 0.105, 0.115), metallic=0.86, roughness=0.32)
 def darksteel(m) = m | mat("ssg_black", color=(0.04, 0.043, 0.048), metallic=0.82, roughness=0.38)
+def bright(m) = m | mat("ssg_bright", color=(0.42, 0.43, 0.45), metallic=0.95, roughness=0.2)
 def olive(m) = m | mat("ssg_stock", color=(0.17, 0.21, 0.16), metallic=0.08, roughness=0.62)
 def rubber(m) = m | mat("ssg_rubber", color=(0.016, 0.017, 0.019), metallic=0.0, roughness=0.93)
 def glass(m) = m | mat("optic_lens", color=(0.22, 0.62, 0.72), metallic=0.0, roughness=0.06, alpha=0.28, transmission=0.7)
@@ -16,6 +17,15 @@ _cheek = box(0.2, 0.048, 0.022, at=(-0.29, 0, 0.194)) | bevel(vertical, 0.007, s
 _butt_p = fillet2d([(-0.48,0.056,0.012),(-0.458,0.056,0.008),(-0.458,0.17,0.008),(-0.48,0.17,0.012)], segs=5)
 buttpad = extrude2d(_butt_p, -0.027, 0.027, plane="xz") | bevel(vertical, 0.004, segs=2) | rubber()
 _butt_spacer = box(0.016, 0.058, 0.11, at=(-0.452, 0, 0.112)) | bevel(vertical, 0.003, segs=1) | steel()
+_sling = torus(0.013, 0.003, segs=16, rings=8) | rot(90, 0, 0) | move(-0.42, 0.026, 0.078) | steel()
+# Cheek riser on two posts + screws, butt spacer, buttpad screws, sling loop
+cheek_pad = _cheek
+cheek_posts = union([cyl(0.007, 0.044, 16, axis="z", at=(-0.34, 0, 0.168)), cyl(0.007, 0.04, 16, axis="z", at=(-0.24, 0, 0.172))]) | steel()
+_cs_pos = [(-0.34, 0.194, 20), (-0.24, 0.194, -25)]
+cheek_screws = union([cyl(0.0042, 0.004, 16, axis="y", at=(x, sy, z)) for (x, z, a) in _cs_pos for sy in [-0.0242, 0.0242]]) | cut([box(0.0012, 0.005, 0.0075) | rot(0, a, 0) | move(x, sy, z) for (x, z, a) in _cs_pos for sy in [-0.0259, 0.0259]]) | bright()
+butt_spacer = _butt_spacer
+buttpad_screws = union([cyl(0.0048, 0.004, 16, axis="x", at=(-0.4805, 0, 0.08)), cyl(0.0048, 0.004, 16, axis="x", at=(-0.4805, 0, 0.146))]) | cut([box(0.005, 0.0013, 0.0085) | rot(30 + i * 60, 0, 0) | move(-0.4823, 0, 0.08 + i * 0.066) for i in range(2)]) | bright()
+sling_ring = union([torus(0.013, 0.003, segs=20, rings=8) | rot(90, 0, 0) | move(-0.42, -0.027, 0.085), cyl(0.0045, 0.008, 16, axis="y", at=(-0.42, -0.026, 0.092))]) | steel()
 
 # ================= RECEIVER =================
 _recv_p = fillet2d([(-0.11,0.148,0.008),(0.18,0.148,0.006),(0.2,0.16,0.006),(0.2,0.196,0.006),(0.18,0.208,0.008),(-0.1,0.208,0.008),(-0.11,0.198,0.008)], segs=5)
@@ -23,20 +33,41 @@ _recv_raw = extrude2d(_recv_p, -0.022, 0.022, plane="xz")
 _ejection = box(0.065, 0.07, 0.02, at=(0.055, 0.0, 0.18))
 receiver = _recv_raw | cut(_ejection) | bevel(vertical, 0.004, segs=2) | steel()
 _recv_rail = box(0.26, 0.028, 0.012, at=(0.04, 0, 0.212)) | bevel(vertical, 0.002, segs=1) | darksteel()
+_rail_teeth = [box(0.009, 0.026, 0.005, at=(-0.08 + i * 0.016, 0, 0.2205)) for i in range(16)]
+receiver_rail = union([_recv_rail] + _rail_teeth) | darksteel()
+receiver_pins = union([cyl(0.0038, 0.006, 16, axis="y", at=(-0.06, -0.0235, 0.18)), cyl(0.0038, 0.006, 16, axis="y", at=(0.15, -0.0235, 0.185))]) | bright()
+_ext_bar = box(0.03, 0.006, 0.007, at=(0.034, 0.024, 0.183)) | bevel(vertical, 0.001, segs=1)
+_ext_pivot = cyl(0.0035, 0.006, 16, axis="y", at=(0.052, 0.024, 0.183))
+extractor = union([_ext_bar, _ext_pivot]) | bright()
 
 # ================= BOLT (MOVING PART) =================
-_bolt_body = cyl(0.011, 0.12, 16, axis="x", at=(-0.005, -0.03, 0.182)) | steel()
-_bolt_handle = cyl(0.007, 0.05, 14, axis="y", at=(-0.005, -0.058, 0.174)) | steel()
-_bolt_knob = sphere(0.013, segs=16, rings=10) | move(-0.005, -0.084, 0.172) | darksteel()
-bolt = union([_bolt_body, _bolt_handle, _bolt_knob])
+_bolt_body = cyl(0.011, 0.12, 28, axis="x", at=(-0.005, -0.03, 0.182)) | steel()
+_bolt_shroud = cyl(0.0135, 0.026, 28, axis="x", at=(-0.066, -0.03, 0.182)) | steel()
+_bolt_lug = box(0.02, 0.007, 0.009, at=(0.038, -0.039, 0.182)) | steel()
+_bolt_handle = cyl(0.007, 0.05, 20, axis="y", at=(-0.005, -0.058, 0.174)) | steel()
+_bolt_handle_root = cyl(0.0105, 0.009, 20, axis="y", at=(-0.005, -0.04, 0.174)) | steel()
+_bolt_knob_neck = cyl(0.0085, 0.007, 20, axis="y", at=(-0.005, -0.071, 0.172)) | steel()
+_bolt_knob = sphere(0.013, segs=24, rings=14) | move(-0.005, -0.084, 0.172) | darksteel()
+bolt = union([_bolt_body, _bolt_shroud, _bolt_lug, _bolt_handle, _bolt_handle_root, _bolt_knob_neck, _bolt_knob])
 
 # ================= BARREL / MUZZLE BRAKE =================
-barrel = cyl(0.012, 0.46, 24, axis="x", at=(0.42, 0, 0.172)) | darksteel()
-barrel_collar = cyl(0.018, 0.03, 20, axis="x", at=(0.2, 0, 0.172)) | steel()
-_mb_raw = cyl(0.018, 0.06, 24, axis="x", at=(0.672, 0, 0.172))
+barrel = cyl(0.012, 0.46, 32, axis="x", at=(0.42, 0, 0.172)) | darksteel()
+barrel_collar = cyl(0.018, 0.03, 28, axis="x", at=(0.2, 0, 0.172)) | steel()
+_barrel_nut_notches = [box(0.01, 0.003, 0.004) | move(0, 0, 0.017) | rot(45 * k, 0, 0) | move(0.2195, 0, 0.172) for k in range(8)]
+barrel_nut = cyl(0.0165, 0.012, 28, axis="x", at=(0.2195, 0, 0.172)) | cut(_barrel_nut_notches) | steel()
+barrel_bands = union([torus(0.0123, 0.0014, segs=24, rings=6) | rot(0, 90, 0) | move(0.3 + i * 0.07, 0, 0.172) for i in range(2)]) | steel()
+_mb_raw = cyl(0.018, 0.06, 32, axis="x", at=(0.672, 0, 0.172))
 _mb_cuts = [box(0.01, 0.06, 0.012, at=(0.66 + i * 0.02, 0, 0.178)) for i in range(2)]
 muzzle_brake = _mb_raw | cut(_mb_cuts) | steel()
-mb_tip = cyl(0.019, 0.01, 24, axis="x", at=(0.703, 0, 0.172)) | darksteel()
+mb_tip = cyl(0.019, 0.01, 32, axis="x", at=(0.703, 0, 0.172)) | darksteel()
+_brake_nut_notches = [box(0.008, 0.003, 0.004) | move(0, 0, 0.0158) | rot(45 * k, 0, 0) | move(0.638, 0, 0.172) for k in range(8)]
+brake_locknut = cyl(0.0155, 0.01, 28, axis="x", at=(0.638, 0, 0.172)) | cut(_brake_nut_notches) | steel()
+
+# ================= FOLDED BIPOD =================
+bipod_mount = union([cyl(0.016, 0.026, 28, axis="x", at=(0.245, 0, 0.172)), box(0.022, 0.036, 0.03, at=(0.245, 0, 0.148)) | bevel(vertical, 0.003, segs=1), cyl(0.005, 0.062, 16, axis="y", at=(0.245, 0, 0.137))]) | steel()
+bipod_legs = union([cyl(0.006, 0.21, 20, axis="x", at=(0.36, -0.021, 0.137)), cyl(0.006, 0.21, 20, axis="x", at=(0.36, 0.021, 0.137)), cyl(0.009, 0.02, 20, axis="x", at=(0.253, -0.021, 0.137)), cyl(0.009, 0.02, 20, axis="x", at=(0.253, 0.021, 0.137))]) | steel()
+bipod_collars = union([torus(0.0076, 0.0018, segs=18, rings=5) | rot(0, 90, 0) | move(x, sy, 0.137) for x in [0.33, 0.42] for sy in [-0.021, 0.021]]) | steel()
+bipod_feet = union([cyl(0.0095, 0.022, 20, axis="x", at=(0.468, -0.021, 0.137)), cyl(0.0095, 0.022, 20, axis="x", at=(0.468, 0.021, 0.137))]) | rubber()
 
 # ================= SCOPE =================
 _tube = cyl(0.016, 0.3, 24, axis="x", at=(0.05, 0, 0.276)) | darksteel()
@@ -55,11 +86,27 @@ _mount_r = box(0.028, 0.034, 0.058, at=(-0.02, 0, 0.23)) | bevel(vertical, 0.004
 _ring_f = cyl(0.02, 0.028, 20, axis="x", at=(0.12, 0, 0.276)) | steel()
 _ring_r = cyl(0.02, 0.028, 20, axis="x", at=(-0.02, 0, 0.276)) | steel()
 scope_mounts = union([_mount_f, _mount_r, _ring_f, _ring_r])
+# Sunshade, rubber eyecup, turret knobs, tick ring, ring screws, mount bolts
+scope_sunshade = pipe(0.026, 0.023, 0.044, axis="x", at=(0.283, 0, 0.276)) | darksteel()
+scope_eyecup = pipe(0.024, 0.0205, 0.018, axis="x", at=(-0.169, 0, 0.276)) | rubber()
+def knob_z(x, y, z, r, h) = cyl(r, h, 28, axis="z", at=(x, y, z)) | cut([box(0.004, 0.003, h + 0.003) | move(r + 0.0006, 0, 0) | rot(0, 0, 30 * k) | move(x, y, z) for k in range(12)])
+def knob_y(x, y, z, r, h) = cyl(r, h, 28, axis="y", at=(x, y, z)) | cut([box(0.004, h + 0.003, 0.003) | move(r + 0.0006, 0, 0) | rot(0, 30 * k, 0) | move(x, y, z) for k in range(12)])
+scope_turret_knobs = union([knob_z(0.05, 0, 0.309, 0.014, 0.008), knob_y(0.05, -0.038, 0.276, 0.014, 0.008), knob_y(0.05, 0.021, 0.276, 0.012, 0.016)]) | bright()
+scope_tick_ring = union([torus(0.0132, 0.0011, segs=24, rings=6) | move(0.05, 0, 0.2915)] + [box(0.0011, 0.0022, 0.0017) | move(0.0142, 0, 0.2915) | rot(0, 0, 45 * k) | move(0.05, 0, 0) for k in range(8)]) | bright()
+_sr_top = [(0.12, -0.007), (0.12, 0.007), (-0.02, -0.007), (-0.02, 0.007)]
+_sr_side = [(0.12, 0.276), (-0.02, 0.276)]
+_rs_heads = [cyl(0.0036, 0.006, 14, axis="z", at=(x, y, 0.2945)) for (x, y) in _sr_top] + [cyl(0.0036, 0.005, 14, axis="y", at=(x, -0.0205, z)) for (x, z) in _sr_side]
+_rs_slots = [box(0.0011, 0.006, 0.0038) | rot(0, 35, 0) | move(x, y, 0.2962) for (x, y) in _sr_top] + [box(0.0011, 0.0038, 0.006) | rot(0, 35, 0) | move(x, -0.0217, z) for (x, z) in _sr_side]
+scope_ring_screws = union(_rs_heads) | cut(_rs_slots) | bright()
+_mb_pos = [(0.12, 0.244), (0.12, 0.214), (-0.02, 0.244), (-0.02, 0.214)]
+scope_mount_bolts = union([cyl(0.005, 0.006, 6, axis="y", at=(x, sy, z)) for (x, z) in _mb_pos for sy in [-0.0185, 0.0185]]) | bright()
 
 # ================= MAGAZINE =================
 _mag_box = box(0.075, 0.046, 0.1, at=(0.07, 0, 0.085)) | darksteel() | bevel(vertical, 0.004, segs=2)
 _mag_base = box(0.08, 0.05, 0.012, at=(0.07, 0, 0.032)) | steel()
-magazine = union([_mag_box, _mag_base])
+_mag_ribs = union([box(0.006, 0.04, 0.008, at=(0.109, 0, 0.062 + i * 0.024)) for i in range(3)] + [box(0.006, 0.04, 0.008, at=(0.031, 0, 0.062 + i * 0.024)) for i in range(3)]) | darksteel()
+_mag_base_lip = box(0.074, 0.046, 0.006, at=(0.07, 0, 0.023)) | steel()
+magazine = union([_mag_box, _mag_base, _mag_ribs, _mag_base_lip])
 
 # ================= TRIGGER / GUARD =================
 _guard_outer = fillet2d([(-0.03,0.09,0.008),(0.055,0.09,0.008),(0.055,0.08,0.008),(0.04,0.05,0.016),(-0.012,0.05,0.016),(-0.036,0.076,0.01)], segs=6)
@@ -67,4 +114,4 @@ _guard_inner = fillet2d([(-0.02,0.083,0.007),(0.045,0.083,0.007),(0.045,0.075,0.
 trigger_guard = extrude2d(_guard_outer, -0.012, 0.012, plane="xz") | cut(extrude2d(_guard_inner, -0.03, 0.03, plane="xz")) | steel()
 _trigger_raw = extrude2d(fillet2d([(0.008,0.09,0.004),(0.019,0.09,0.004),(0.022,0.066,0.006),(0.011,0.058,0.008),(0.003,0.062,0.008)], segs=5), -0.006, 0.006, plane="xz")
 trigger = _trigger_raw | steel()
-_sling = torus(0.013, 0.003, segs=16, rings=8) | rot(90, 0, 0) | move(-0.42, 0.026, 0.078) | steel()
+trigger_pin = cyl(0.0035, 0.03, 16, axis="y", at=(0.015, 0, 0.086)) | bright()

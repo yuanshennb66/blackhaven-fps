@@ -6,6 +6,11 @@ def edge_steel(m) = m | mat("talon_edge", color=(0.78, 0.8, 0.84), metallic=0.98
 def handle(m) = m | mat("talon_handle", color=(0.05, 0.052, 0.06), metallic=0.35, roughness=0.6)
 def ring_steel(m) = m | mat("talon_ring", color=(0.1, 0.105, 0.12), metallic=0.88, roughness=0.3)
 def bronze(m) = m | mat("talon_bronze", color=(0.72, 0.5, 0.22), metallic=0.8, roughness=0.32)
+# Additional finish layers for small hardware / trim
+def bright(m) = m | mat("talon_bright", color=(0.8, 0.82, 0.86), metallic=0.98, roughness=0.14)
+def brushed(m) = m | mat("talon_brushed", color=(0.46, 0.48, 0.52), metallic=0.94, roughness=0.36)
+def blackti(m) = m | mat("talon_blackti", color=(0.036, 0.038, 0.044), metallic=0.86, roughness=0.4)
+def g10(m) = m | mat("talon_g10", color=(0.085, 0.088, 0.098), metallic=0.1, roughness=0.88)
 
 # ================= HEAVY CLAW BLADE =================
 _blade_p = fillet2d([(0.0,0.03,0.004),(0.09,0.042,0.014),(0.16,0.028,0.022),(0.215,-0.012,0.018),(0.262,-0.072,0.004),(0.236,-0.086,0.003),(0.2,-0.046,0.012),(0.15,-0.02,0.014),(0.08,-0.014,0.012),(0.0,-0.024,0.004)], segs=7)
@@ -26,8 +31,69 @@ _plate_r = box(0.08, 0.003, 0.012, at=(-0.078, 0.0168, 0.0)) | bronze()
 plates = union([_plate_l, _plate_r])
 
 # ================= FINGER RING + PINS =================
-_ring_raw = torus(0.03, 0.0075, segs=28, rings=8) | rot(90, 0, 0)
+_ring_raw = torus(0.03, 0.0075, segs=36, rings=12) | rot(90, 0, 0)
 finger_ring = _ring_raw | move(-0.176, 0, -0.014) | ring_steel()
-_ring_inlay = torus(0.03, 0.0025, segs=28, rings=6) | rot(90, 0, 0) | move(-0.176, 0.0, -0.014) | bronze()
-_pins_raw = union([cyl(0.006, 0.038, 14, axis="y", at=(-0.03, 0, 0.006)), cyl(0.0055, 0.038, 14, axis="y", at=(-0.122, 0, 0.002))])
+_pins_raw = union([cyl(0.006, 0.038, 24, axis="y", at=(-0.03, 0, 0.006)), cyl(0.0055, 0.038, 24, axis="y", at=(-0.122, 0, 0.002))])
 pins = _pins_raw | edge_steel()
+
+# ================= BLADE DETAILS =================
+# Polished cutting edge along the true blade edge (joins the existing bevel strip)
+_bedge_p = fillet2d([(0.030,-0.0210,0.0008),(0.080,-0.0145,0.0008),(0.150,-0.0205,0.0008),(0.200,-0.0465,0.0008),(0.236,-0.0865,0.0008),(0.247,-0.0855,0.0008),(0.2585,-0.0740,0.0008),(0.2545,-0.0712,0.0008),(0.2440,-0.0808,0.0008),(0.236,-0.0748,0.0008),(0.200,-0.0368,0.0008),(0.150,-0.0128,0.0008),(0.080,-0.0088,0.0008),(0.040,-0.0146,0.0008),(0.030,-0.0168,0.0008)], segs=4)
+blade_edge = extrude2d(_bedge_p, -0.0054, 0.0054, plane="xz") | edge_steel()
+
+# Curved fuller groove running along the blade body
+_fuller_p = fillet2d([(0.025,0.0100,0.001),(0.065,0.0140,0.001),(0.105,0.0150,0.001),(0.145,0.0090,0.001),(0.178,-0.0040,0.001),(0.197,-0.0150,0.001),(0.197,-0.0195,0.001),(0.178,-0.0085,0.001),(0.145,0.0045,0.001),(0.105,0.0105,0.001),(0.065,0.0095,0.001),(0.025,0.0055,0.001)], segs=4)
+blade_fullers = extrude2d(_fuller_p, -0.0054, 0.0054, plane="xz") | blackti()
+
+# Raised jimping teeth sitting in the serration gaps
+_jimp_raw = union([box(0.009, 0.0104, 0.004) | rot(0, -7.6, 0) | move(0.055, 0, 0.0381), box(0.0055, 0.0104, 0.004) | rot(0, -7.6, 0) | move(0.081, 0, 0.0416), box(0.0055, 0.0104, 0.004) | rot(0, 11.3, 0) | move(0.103, 0, 0.0402), box(0.009, 0.0104, 0.004) | rot(0, 11.3, 0) | move(0.131, 0, 0.0346)])
+blade_spine_jimping = _jimp_raw | brushed()
+
+# Bronze laser-etch marks on both flats
+_etch_raw = union([box(0.012, 0.0108, 0.0018, at=(0.038, 0, 0.022)), box(0.005, 0.0108, 0.0018, at=(0.0485, 0, 0.022)), box(0.002, 0.0108, 0.0018, at=(0.054, 0, 0.022))])
+blade_etch = _etch_raw | bronze()
+
+# Sharp polished claw point emerging from the rounded blade tip
+blade_tip = cone(0.0045, 0.0006, 0.011, segs=20) | rot(0, 127, 0) | move(0.2585, 0, -0.0765) | edge_steel()
+
+# ================= BOLSTER DETAILS =================
+_bscrew_raw = union([cyl(0.004, 0.003, 6, axis="y", at=(0.006, s * 0.0188, k * 0.011)) for s in [-1, 1] for k in [-1, 1]])
+bolster_screws = _bscrew_raw | bright()
+_bsocket_raw = union([cyl(0.002, 0.002, 6, axis="y", at=(0.006, s * 0.0201, k * 0.011)) for s in [-1, 1] for k in [-1, 1]])
+bolster_sockets = _bsocket_raw | blackti()
+_binlay_raw = union([box(0.026, 0.0025, 0.006, at=(0.006, s * 0.0188, 0.0)) for s in [-1, 1]])
+bolster_inlay = _binlay_raw | bronze()
+
+# ================= GRIP DETAILS =================
+# Anti-slip chevron ridges following the tapered grip
+_gtex_up = [box(0.004, 0.003, 0.012) | rot(0, 26, 0) | move(x, s * 0.0157, 0.016 + 0.1263 * (x + 0.155) - 0.007) for x in [-0.140, -0.114, -0.088, -0.062] for s in [-1, 1]]
+_gtex_dn = [box(0.004, 0.003, 0.012) | rot(0, -26, 0) | move(x, s * 0.0157, -0.014 - 0.0941 * (x + 0.155) + 0.007) for x in [-0.140, -0.114, -0.088] for s in [-1, 1]] + [box(0.004, 0.003, 0.012) | rot(0, -26, 0) | move(-0.062, s * 0.0157, -0.0156) for s in [-1, 1]]
+grip_texture = union(_gtex_up + _gtex_dn) | g10()
+
+# Socket cap screws over the two handle pins
+_gscrew_raw = union([cyl(0.0072, 0.0035, 20, axis="y", at=(-0.03, s * 0.0198, 0.006)) for s in [-1, 1]] + [cyl(0.0067, 0.0035, 20, axis="y", at=(-0.122, s * 0.0198, 0.002)) for s in [-1, 1]])
+grip_screws = _gscrew_raw | bright()
+_gsocket_raw = union([cyl(0.0032, 0.002, 6, axis="y", at=(-0.03, s * 0.0211, 0.006)) for s in [-1, 1]] + [cyl(0.0032, 0.002, 6, axis="y", at=(-0.122, s * 0.0211, 0.002)) for s in [-1, 1]])
+grip_screw_sockets = _gsocket_raw | blackti()
+
+# Small screws pinning the bronze plates
+_plate_screw_raw = union([cyl(0.003, 0.002, 14, axis="y", at=(x, s * 0.0190, 0.0)) for x in [-0.112, -0.044] for s in [-1, 1]])
+plate_screws = _plate_screw_raw | bright()
+
+# ================= RING JUNCTION DETAILS =================
+# Metal end cap over the grip tail where the finger ring enters
+_endcap_raw = box(0.014, 0.034, 0.034, at=(-0.151, 0, 0)) | bevel(vertical, 0.003, segs=2)
+grip_endcap = _endcap_raw | blackti()
+_rivet_raw = union([cyl(0.0036, 0.003, 6, axis="y", at=(-0.151, s * 0.0182, k)) for s in [-1, 1] for k in [0.006, -0.007]])
+ring_rivets = _rivet_raw | bright()
+
+# Bronze inner liner ring (chamfered finger hole)
+ring_inner_liner = torus(0.0228, 0.0022, segs=36, rings=10) | rot(90, 0, 0) | move(-0.176, 0, -0.014) | bronze()
+
+# Knurled ridges around the exposed outer arc of the finger ring
+_knurl_raw = union([box(0.004, 0.0125, 0.0028) | rot(0, 30 - k * 18.4615, 0) | move(-0.176 + 0.0372 * cos((60 + k * 18.4615) * pi / 180), 0, -0.014 + 0.0372 * sin((60 + k * 18.4615) * pi / 180)) for k in range(14)])
+ring_knurl = _knurl_raw | brushed()
+
+# Bronze pinstripe rings on both faces of the finger ring
+_ring_inlay_raw = union([torus(0.03, 0.002, segs=32, rings=6) | rot(90, 0, 0) | move(-0.176, s * 0.0068, -0.014) for s in [-1, 1]])
+ring_inlay = _ring_inlay_raw | bronze()

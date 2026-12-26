@@ -7,21 +7,60 @@ def guard_steel(m) = m | mat("kat_guard", color=(0.07, 0.07, 0.08), metallic=0.8
 def handle(m) = m | mat("kat_handle", color=(0.035, 0.035, 0.04), metallic=0.08, roughness=0.88)
 def wrap(m) = m | mat("kat_wrap", color=(0.5, 0.11, 0.09), metallic=0.05, roughness=0.78)
 def brass(m) = m | mat("kat_brass", color=(0.78, 0.6, 0.26), metallic=0.88, roughness=0.28)
+# Additional finish layers for blade and fittings
+def gold(m) = m | mat("kat_gold", color=(0.93, 0.75, 0.33), metallic=0.92, roughness=0.2)
+def hamon(m) = m | mat("kat_hamon", color=(0.8, 0.82, 0.86), metallic=0.96, roughness=0.24)
+
+# Edge curve of the blade (x -> z of the cutting edge), used to lay out the hamon
+def zedge(x) = -0.02 + 0.03 * (x - 0.05) if x < 0.25 else (-0.014 + 0.064 * (x - 0.25) if x < 0.5 else (0.002 + 0.104 * (x - 0.5) if x < 0.75 else 0.028 + 0.4 * (x - 0.75)))
 
 # ================= CURVED BLADE (sori) =================
 _blade_p = fillet2d([(0.05,0.03,0.002),(0.4,0.038,0.012),(0.68,0.052,0.02),(0.78,0.064,0.005),(0.805,0.05,0.002),(0.75,0.028,0.006),(0.5,0.002,0.012),(0.25,-0.014,0.01),(0.05,-0.02,0.003)], segs=7)
 blade = extrude2d(_blade_p, -0.0045, 0.0045, plane="xz") | blade_steel()
-_ridge1 = box(0.34, 0.0035, 0.007, at=(0.23, 0, 0.012)) | rot(0, -3.4, 0) | edge_steel()
-_ridge2 = box(0.34, 0.0035, 0.007, at=(0.57, 0, 0.036)) | rot(0, -4.2, 0) | edge_steel()
-_ridge = union([_ridge1, _ridge2])
+# Shinogi (ridge line) raised slightly proud of both blade flats
+_ridge1 = box(0.34, 0.010, 0.007) | rot(0, -3.4, 0) | move(0.23, 0, 0.012)
+_ridge2 = box(0.34, 0.010, 0.007) | rot(0, -4.2, 0) | move(0.57, 0, 0.036)
+blade_shinogi = union([_ridge1, _ridge2]) | edge_steel()
+blade_shinogi_tip = box(0.055, 0.0098, 0.006) | rot(0, -8.5, 0) | move(0.758, 0, 0.0515) | edge_steel()
 _habaki_raw = box(0.036, 0.022, 0.052, at=(0.05, 0, 0.006)) | bevel(vertical, 0.003, segs=1)
 habaki = _habaki_raw | brass()
 
+# ================= BLADE DETAILS =================
+# Polished cutting edge bevel along the whole edge
+_bedge_p = fillet2d([(0.052,-0.0206,0.0008),(0.25,-0.0146,0.0008),(0.50,0.0014,0.0008),(0.75,0.0274,0.0008),(0.797,0.0459,0.0008),(0.7955,0.0506,0.0008),(0.75,0.0322,0.0008),(0.50,0.0062,0.0008),(0.25,-0.0098,0.0008),(0.052,-0.0158,0.0008)], segs=4)
+blade_edge = extrude2d(_bedge_p, -0.0049, 0.0049, plane="xz") | edge_steel()
+
+# Wavy temper line (hamon) running parallel to the edge
+_hamon_top = [(0.06 + i * 0.0099, zedge(0.06 + i * 0.0099) + 0.0100 + 0.0016 * sin(2 * pi * i * 0.0099 / 0.06)) for i in range(72)]
+_hamon_bot = [(0.06 + (71 - i) * 0.0099, zedge(0.06 + (71 - i) * 0.0099) + 0.0070 + 0.0016 * sin(2 * pi * (71 - i) * 0.0099 / 0.06)) for i in range(72)]
+blade_hamon = extrude2d(_hamon_top + _hamon_bot, -0.0049, 0.0049, plane="xz") | hamon()
+
+# Yokote line marking the start of the kissaki (tip section)
+blade_yokote = box(0.0028, 0.0098, 0.036) | rot(0, 25, 0) | move(0.758, 0, 0.045) | edge_steel()
+
+# Gold-inlaid signature (mei) on both flats near the habaki
+_mei_raw = union([box(0.010, 0.0098, 0.0018, at=(0.080, 0, 0.018)), box(0.0045, 0.0098, 0.0018, at=(0.0885, 0, 0.018)), box(0.002, 0.0098, 0.0018, at=(0.093, 0, 0.018))])
+blade_mei = _mei_raw | gold()
+
+# ================= HABAKI DETAILS =================
+_habaki_collar_raw = box(0.006, 0.0245, 0.056, at=(0.065, 0, 0.006)) | bevel(vertical, 0.002, segs=2)
+habaki_collar = _habaki_collar_raw | brass()
+_habaki_band_raw = box(0.004, 0.0232, 0.053, at=(0.042, 0, 0.006)) | bevel(vertical, 0.0012, segs=1)
+habaki_band = _habaki_band_raw | gold()
+
 # ================= TSUBA GUARD =================
-_tsuba_raw = cyl(0.052, 0.012, 28, axis="x", at=(0.018, 0, 0.0)) | bevel(vertical, 0.003, segs=1)
+_tsuba_raw = cyl(0.052, 0.012, 36, axis="x", at=(0.018, 0, 0.0)) | bevel(vertical, 0.003, segs=1)
 tsuba = _tsuba_raw | guard_steel()
-_tsuba_rim = torus(0.05, 0.005, segs=28, rings=6) | rot(0, 90, 0) | move(0.018, 0, 0.0) | brass()
-_seppa = box(0.008, 0.032, 0.044, at=(0.03, 0, 0.002)) | brass()
+_tsuba_rim = torus(0.05, 0.005, segs=40, rings=10) | rot(0, 90, 0) | move(0.018, 0, 0.0)
+tsuba_rim = _tsuba_rim | brass()
+_seppa = box(0.008, 0.032, 0.044, at=(0.0285, 0, 0.002)) | brass()
+seppa = _seppa
+# Engraved concentric gold rings on both tsuba faces
+_tsuba_inlay_raw = union([torus(0.030, 0.0024, segs=36, rings=8) | rot(0, 90, 0) | move(xf, 0, 0.0) for xf in [0.0240, 0.0120]])
+tsuba_inlay = _tsuba_inlay_raw | gold()
+# Radial engraved gold bars around the tsuba faces
+_tsuba_eng_raw = union([box(0.0026, 0.004, 0.010) | rot(-75 + k * 30, 0, 0) | move(xf, 0.040 * cos((15 + k * 30) * pi / 180), 0.040 * sin((15 + k * 30) * pi / 180)) for k in range(12) for xf in [0.0245, 0.0115]])
+tsuba_engraving = _tsuba_eng_raw | gold()
 
 # ================= TSUKA HANDLE =================
 _handle_p = fillet2d([(-0.3,0.02,0.012),(-0.285,0.025,0.01),(0.005,0.025,0.008),(0.016,0.018,0.006),(0.016,-0.018,0.006),(0.005,-0.025,0.008),(-0.285,-0.025,0.01),(-0.3,-0.02,0.012)], segs=6)
@@ -34,3 +73,29 @@ kashira = _kashira_raw | brass()
 _menuki_l = box(0.03, 0.004, 0.012, at=(-0.18, -0.0162, 0.004)) | brass()
 _menuki_r = box(0.03, 0.004, 0.012, at=(-0.18, 0.0162, 0.004)) | brass()
 menuki = union([_menuki_l, _menuki_r])
+
+# ================= TSUKA FITTINGS =================
+# Fuchi collar at the front of the handle + gold trim band
+_fuchi_raw = box(0.024, 0.034, 0.054, at=(0.0, 0, 0)) | bevel(vertical, 0.003, segs=2)
+fuchi = _fuchi_raw | brass()
+_fuchi_trim_raw = box(0.004, 0.0355, 0.0555, at=(-0.008, 0, 0)) | bevel(vertical, 0.0015, segs=1)
+fuchi_trim = _fuchi_trim_raw | gold()
+
+# Crossing ito cords filling the gaps between the diamond wraps
+_ito_cross_raw = union([box(0.008, 0.004, 0.034) | rot(0, 38 * t, 0) | move(xg, s * 0.0165, 0.0) for xg in [-0.243, -0.193, -0.143, -0.093] for s in [-1, 1] for t in [-1, 1]])
+tsuka_ito_cross = _ito_cross_raw | wrap()
+
+# Bamboo mekugi peg through the front cord gap
+_mekugi_raw = union([cyl(0.0036, 0.005, 16, axis="y", at=(-0.043, s * 0.0160, 0.0)) for s in [-1, 1]])
+mekugi = _mekugi_raw | brass()
+
+# Raised gold bosses and studs on the menuki ornaments
+_menuki_boss_raw = union([cyl(0.004, 0.0025, 16, axis="y", at=(-0.18, s * 0.0190, 0.004)) for s in [-1, 1]] + [cyl(0.0022, 0.002, 12, axis="y", at=(-0.191, s * 0.0190, 0.004)) for s in [-1, 1]] + [cyl(0.0022, 0.002, 12, axis="y", at=(-0.169, s * 0.0190, 0.004)) for s in [-1, 1]])
+menuki_boss = _menuki_boss_raw | gold()
+
+# Kashira pommel cap: gold band, end plate and cross pin
+_kashira_band_raw = box(0.004, 0.0355, 0.0535, at=(-0.302, 0, 0)) | bevel(vertical, 0.0015, segs=1)
+kashira_band = _kashira_band_raw | gold()
+_kashira_cap_raw = box(0.003, 0.030, 0.046, at=(-0.3215, 0, 0)) | bevel(vertical, 0.001, segs=1)
+kashira_cap = _kashira_cap_raw | gold()
+kashira_rivet = cyl(0.0028, 0.036, 16, axis="y", at=(-0.312, 0, 0.0)) | gold()

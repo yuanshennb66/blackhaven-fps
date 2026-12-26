@@ -7,6 +7,7 @@ def wood(m) = m | mat("ak_wood", color=(0.43, 0.22, 0.085), metallic=0.02, rough
 def wooddark(m) = m | mat("ak_wood_dark", color=(0.32, 0.16, 0.06), metallic=0.02, roughness=0.56)
 def bakelite(m) = m | mat("ak_bakelite", color=(0.34, 0.15, 0.055), metallic=0.04, roughness=0.46)
 def rubber(m) = m | mat("ak_rubber", color=(0.015, 0.016, 0.018), metallic=0.0, roughness=0.93)
+def engrave(m) = m | mat("ak_engrave", color=(0.76, 0.74, 0.68), metallic=0.15, roughness=0.56)
 
 # ================= RECEIVER =================
 _recv_p = fillet2d([(-0.135,0.085,0.008),(0.215,0.085,0.006),(0.225,0.1,0.006),(0.225,0.165,0.006),(0.2,0.178,0.008),(-0.115,0.178,0.008),(-0.14,0.16,0.01)], segs=5)
@@ -14,24 +15,50 @@ _recv_raw = extrude2d(_recv_p, -0.027, 0.027, plane="xz")
 _ejection = box(0.07, 0.08, 0.024, at=(0.1, 0.0, 0.15))
 bolt = box(0.06, 0.03, 0.016, at=(0.1, 0.0, 0.15)) | mat("ak_bolt", color=(0.46, 0.47, 0.48), metallic=0.95, roughness=0.22)
 receiver = _recv_raw | cut(_ejection) | bevel(vertical, 0.004, segs=2) | steel()
-_dust = box(0.28, 0.038, 0.016, at=(0.04, 0, 0.184)) | bevel(vertical, 0.006, segs=2) | steel()
-_charge = union([box(0.03, 0.03, 0.016, at=(0.12, 0.038, 0.16)), box(0.016, 0.03, 0.024, at=(0.125, 0.05, 0.16))]) | steel()
+dust_cover_rib = union([
+  box(0.28, 0.038, 0.016, at=(0.04, 0, 0.184)) | bevel(vertical, 0.006, segs=2),
+  box(0.016, 0.012, 0.012, at=(-0.105, 0, 0.183)) | bevel(vertical, 0.003, segs=1)
+]) | steel()
+dust_cover_ribs = union([box(0.24, 0.008, 0.006, at=(0.04, s * 0.011, 0.193)) for s in (-1, 1)]) | steel()
+charging_handle = union([box(0.03, 0.03, 0.016, at=(0.12, 0.038, 0.16)), box(0.016, 0.03, 0.024, at=(0.125, 0.05, 0.16))]) | steel()
 
 _lower_p = fillet2d([(-0.135,0.062,0.008),(0.17,0.062,0.006),(0.18,0.075,0.006),(0.18,0.09,0.006),(-0.135,0.09,0.006)], segs=4)
 _lower_raw = extrude2d(_lower_p, -0.024, 0.024, plane="xz")
 _lower_cut = box(0.08, 0.08, 0.03, at=(0.095, 0, 0.05))
 lower = _lower_raw | cut(_lower_cut) | bevel(vertical, 0.003, segs=2) | darksteel()
 magwell = box(0.094, 0.056, 0.026, at=(0.095, 0, 0.068)) | bevel(vertical, 0.005, segs=2) | darksteel()
+magwell_lip = box(0.1, 0.062, 0.008, at=(0.095, 0, 0.056)) | bevel(vertical, 0.003, segs=1) | darksteel()
+
+# Receiver hardware: rivets, pins, mag release paddle, selector (right side) + markings
+_rivet_pts = [(-0.11, 0.1), (-0.04, 0.1), (0.03, 0.1), (0.10, 0.1), (0.17, 0.1), (-0.115, 0.158), (0.2, 0.152)]
+receiver_rivets = union([cyl(0.0035, 0.006, 8, axis="y", at=(x, s * 0.0275, z)) for (x, z) in _rivet_pts for s in (-1, 1)]) | steel()
+lower_pins = union([
+  cyl(0.0032, 0.052, 16, axis="y", at=(-0.045, 0, 0.077)),
+  cyl(0.0032, 0.052, 16, axis="y", at=(-0.012, 0, 0.077)),
+  cyl(0.0035, 0.052, 16, axis="y", at=(0.155, 0, 0.074))
+]) | steel()
+mag_release = union([box(0.014, 0.016, 0.036, at=(0.157, 0, 0.05)) | bevel(vertical, 0.003, segs=1), box(0.02, 0.02, 0.012, at=(0.152, 0, 0.07))]) | darksteel()
+selector_right = union([cyl(0.012, 0.012, 24, axis="y", at=(-0.075, 0.031, 0.105)), box(0.05, 0.008, 0.012) | rot(0, -12, 0) | move(-0.05, 0.037, 0.108)]) | steel()
+selector_marks = union([
+  box(0.007, 0.0014, 0.002) | rot(0, 60, 0) | move(-0.089, 0.0276, 0.12),
+  box(0.007, 0.0014, 0.002) | move(-0.075, 0.0276, 0.126),
+  box(0.007, 0.0014, 0.002) | rot(0, -60, 0) | move(-0.061, 0.0276, 0.12)
+]) | engrave()
 
 # ================= BARREL / GAS SYSTEM =================
-barrel = cyl(0.011, 0.44, 24, axis="x", at=(0.42, 0, 0.14)) | steel()
-barrel_collar = cyl(0.02, 0.03, 20, axis="x", at=(0.235, 0, 0.14)) | darksteel()
-gas_tube = cyl(0.0115, 0.26, 20, axis="x", at=(0.33, 0, 0.174)) | darksteel()
+barrel = cyl(0.011, 0.44, 32, axis="x", at=(0.42, 0, 0.14)) | steel()
+barrel_collar = cyl(0.02, 0.03, 24, axis="x", at=(0.235, 0, 0.14)) | darksteel()
+gas_tube = cyl(0.0115, 0.26, 24, axis="x", at=(0.33, 0, 0.174)) | darksteel()
 gas_block = box(0.05, 0.038, 0.072, at=(0.49, 0, 0.16)) | bevel(vertical, 0.006, segs=2) | steel()
-gas_port = cyl(0.014, 0.044, 18, axis="x", at=(0.518, 0, 0.174)) | steel()
-_brake_raw = cyl(0.017, 0.062, 24, axis="x", at=(0.655, 0, 0.14))
+gas_block_pins = union([cyl(0.003, 0.042, 16, axis="y", at=(0.478, 0, 0.172)), cyl(0.003, 0.042, 16, axis="y", at=(0.502, 0, 0.138))]) | darksteel()
+gas_port = cyl(0.014, 0.044, 24, axis="x", at=(0.518, 0, 0.174)) | steel()
+bayonet_lug = box(0.03, 0.012, 0.014, at=(0.495, 0, 0.118)) | bevel(vertical, 0.003, segs=1) | steel()
+front_sling_loop = union([torus(0.012, 0.003, segs=20, rings=7) | rot(90, 0, 0) | move(0.47, 0.022, 0.132), cyl(0.0035, 0.01, 16, axis="y", at=(0.47, 0.021, 0.132))]) | steel()
+_brake_raw = cyl(0.017, 0.062, 32, axis="x", at=(0.655, 0, 0.14))
 _brake_cut = box(0.03, 0.05, 0.014, at=(0.66, 0, 0.15))
 muzzle_brake = _brake_raw | cut(_brake_cut) | darksteel()
+muzzle_collar = cyl(0.018, 0.01, 28, axis="x", at=(0.622, 0, 0.14)) | steel()
+muzzle_ring = torus(0.0172, 0.0022, segs=24, rings=6) | rot(0, 90, 0) | move(0.638, 0, 0.14) | steel()
 cleaning_rod = cyl(0.0045, 0.34, 12, axis="x", at=(0.43, 0, 0.122)) | steel()
 
 # ================= HANDGUARD (WOOD) =================
@@ -39,8 +66,9 @@ _hg_p = fillet2d([(0.228,0.088,0.01),(0.42,0.088,0.01),(0.432,0.1,0.008),(0.432,
 handguard = extrude2d(_hg_p, -0.032, 0.032, plane="xz") | bevel(vertical, 0.009, segs=2) | wood()
 _hg_upper_p = fillet2d([(0.238,0.164,0.01),(0.402,0.164,0.01),(0.41,0.178,0.008),(0.398,0.198,0.01),(0.24,0.198,0.01)], segs=5)
 handguard_upper = extrude2d(_hg_upper_p, -0.022, 0.022, plane="xz") | bevel(vertical, 0.008, segs=2) | wooddark()
-_hg_ring = box(0.022, 0.07, 0.09, at=(0.228, 0, 0.132)) | bevel(vertical, 0.004, segs=1) | steel()
-_hg_ring2 = box(0.02, 0.07, 0.09, at=(0.425, 0, 0.132)) | bevel(vertical, 0.004, segs=1) | steel()
+hg_ring = box(0.022, 0.07, 0.09, at=(0.228, 0, 0.132)) | bevel(vertical, 0.004, segs=1) | steel()
+hg_ring_front = box(0.02, 0.07, 0.09, at=(0.425, 0, 0.132)) | bevel(vertical, 0.004, segs=1) | steel()
+handguard_screws = union([cyl(0.0042, 0.005, 6, axis="y", at=(x, s * 0.0365, 0.132)) for x in (0.228, 0.425) for s in (-1, 1)]) | steel()
 
 # ================= STOCK =================
 _stock_p = fillet2d([(-0.145,0.075,0.008),(-0.25,0.086,0.012),(-0.41,0.06,0.016),(-0.43,0.05,0.012),(-0.43,0.155,0.014),(-0.39,0.168,0.014),(-0.25,0.16,0.012),(-0.145,0.17,0.008)], segs=6)
@@ -49,24 +77,34 @@ _stock_hole = extrude2d(fillet2d([(-0.3,0.102,0.014),(-0.375,0.096,0.014),(-0.39
 stock = _stock_raw | cut(_stock_hole) | bevel(vertical, 0.007, segs=2) | wood()
 _butt_p = fillet2d([(-0.448,0.046,0.012),(-0.428,0.046,0.008),(-0.428,0.16,0.008),(-0.448,0.16,0.012)], segs=5)
 buttpad = extrude2d(_butt_p, -0.027, 0.027, plane="xz") | bevel(vertical, 0.004, segs=2) | rubber()
-_sling = torus(0.014, 0.0035, segs=16, rings=8) | rot(90, 0, 0) | move(-0.4, 0.026, 0.085) | steel()
+butt_spacer = box(0.006, 0.056, 0.116, at=(-0.429, 0, 0.103)) | bevel(vertical, 0.002, segs=1) | darksteel()
+stock_band = box(0.012, 0.048, 0.1, at=(-0.152, 0, 0.122)) | bevel(vertical, 0.003, segs=1) | steel()
+stock_bolts = union([cyl(0.004, 0.005, 6, axis="y", at=(x, s * 0.0225, z)) for (x, z) in [(-0.41, 0.075), (-0.17, 0.155)] for s in (-1, 1)]) | steel()
+sling_loop = union([torus(0.014, 0.0035, segs=20, rings=7) | rot(90, 0, 0) | move(-0.4, 0.026, 0.085), cyl(0.004, 0.014, 16, axis="y", at=(-0.4, 0.025, 0.085))]) | steel()
+sling_loop_r = union([torus(0.014, 0.0035, segs=20, rings=7) | rot(90, 0, 0) | move(-0.4, -0.026, 0.085), cyl(0.004, 0.014, 16, axis="y", at=(-0.4, -0.025, 0.085))]) | steel()
 
 # ================= GRIP / TRIGGER =================
 _grip_side = fillet2d([(-0.15,0.085,0.012),(-0.08,0.085,0.012),(-0.062,0.028,0.018),(-0.085,-0.018,0.02),(-0.135,-0.02,0.02),(-0.16,0.028,0.016)], segs=6)
 grip = extrude2d(_grip_side, -0.02, 0.02, plane="xz") | bevel(vertical, 0.006, segs=2) | bakelite()
-_grip_lines_raw = union([box(0.007, 0.048, 0.005, at=(-0.118 + i * 0.014, 0, 0.012 + i * 0.01)) | rot(0, 20, 0) for i in range(4)])
-grip_lines = _grip_lines_raw | rubber()
+grip_grooves = union([box(0.007, 0.046, 0.005) | rot(0, 20, 0) | move(-0.122 + i * 0.012, 0, 0.012 + i * 0.01) for i in range(4)]) | rubber()
+grip_back_ribs = union([cyl(0.003, 0.044, 10, axis="y", at=(x, 0, z)) for (x, z) in [(-0.1525, 0.0708), (-0.155, 0.0565), (-0.1575, 0.0423), (-0.15, 0.0088), (-0.1413, -0.008)]]) | rubber()
+grip_screw = cyl(0.005, 0.008, 16, axis="z", at=(-0.11, 0, -0.018)) | steel()
 _guard_outer = fillet2d([(-0.07,0.066,0.008),(0.012,0.066,0.008),(0.012,0.056,0.008),(-0.004,0.028,0.016),(-0.05,0.028,0.016),(-0.076,0.052,0.01)], segs=6)
 _guard_inner = fillet2d([(-0.06,0.06,0.007),(0.002,0.06,0.007),(0.002,0.052,0.007),(-0.012,0.036,0.012),(-0.042,0.036,0.012),(-0.064,0.052,0.009)], segs=5)
 trigger_guard = extrude2d(_guard_outer, -0.011, 0.011, plane="xz") | cut(extrude2d(_guard_inner, -0.03, 0.03, plane="xz")) | darksteel()
+guard_screws = union([cyl(0.0024, 0.024, 12, axis="y", at=(0.007, 0, 0.061)), cyl(0.0024, 0.024, 12, axis="y", at=(-0.068, 0, 0.055))]) | steel()
 _trigger_raw = extrude2d(fillet2d([(-0.036,0.064,0.004),(-0.025,0.064,0.004),(-0.021,0.042,0.006),(-0.033,0.034,0.008),(-0.043,0.038,0.008)], segs=5), -0.006, 0.006, plane="xz")
 trigger = _trigger_raw | steel()
-selector = union([cyl(0.012, 0.012, 16, axis="y", at=(-0.075, -0.031, 0.105)), box(0.05, 0.008, 0.012, at=(-0.05, -0.037, 0.108)) | rot(0, -12, 0)]) | steel()
+trigger_safety = box(0.0035, 0.009, 0.013) | rot(0, 10, 0) | move(-0.0225, 0, 0.05) | steel()
+selector = union([cyl(0.012, 0.012, 24, axis="y", at=(-0.075, -0.031, 0.105)), box(0.05, 0.008, 0.012, at=(-0.05, -0.037, 0.108)) | rot(0, -12, 0)]) | steel()
 
 # ================= BANANA MAGAZINE =================
 _mag_p = fillet2d([(0.07,0.105,0.006),(0.145,0.105,0.006),(0.155,0.01,0.012),(0.185,-0.09,0.014),(0.232,-0.18,0.014),(0.3,-0.245,0.012),(0.272,-0.285,0.01),(0.205,-0.225,0.014),(0.155,-0.13,0.014),(0.112,-0.035,0.012),(0.068,0.045,0.008)], segs=6)
 _mag_raw = extrude2d(_mag_p, -0.021, 0.021, plane="xz")
-magazine = _mag_raw | steel()
+_mag_ribs_raw = union([box(0.052, 0.046, 0.006) | rot(0, -27, 0) | move(0.126, 0, -0.02), box(0.052, 0.046, 0.006) | rot(0, -28, 0) | move(0.16, 0, -0.09), box(0.052, 0.046, 0.006) | rot(0, -30, 0) | move(0.2, 0, -0.16), box(0.05, 0.046, 0.006) | rot(0, -35, 0) | move(0.242, 0, -0.23)]) | steel()
+_mag_witness_raw = union([cyl(0.0042, 0.048, 16, axis="y", at=(0.1438, 0, -0.055)), cyl(0.0042, 0.048, 16, axis="y", at=(0.175, 0, -0.12)), cyl(0.0042, 0.048, 16, axis="y", at=(0.2142, 0, -0.195))]) | darksteel()
+_mag_baseplate_raw = box(0.052, 0.048, 0.007) | rot(0, -55, 0) | move(0.287, 0, -0.2655) | darksteel()
+magazine = union([_mag_raw, _mag_ribs_raw, _mag_witness_raw, _mag_baseplate_raw]) | steel()
 
 # ================= IRON SIGHTS (LOW PROFILE) =================
 _rear_base = box(0.07, 0.032, 0.014, at=(0.25, 0, 0.19)) | bevel(vertical, 0.004, segs=1) | steel()

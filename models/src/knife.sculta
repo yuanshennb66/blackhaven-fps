@@ -6,6 +6,13 @@ def edge_steel(m) = m | mat("blade_edge", color=(0.62, 0.65, 0.7), metallic=0.98
 def guard_steel(m) = m | mat("knife_guard", color=(0.055, 0.06, 0.07), metallic=0.88, roughness=0.34)
 def handle(m) = m | mat("knife_handle", color=(0.028, 0.03, 0.034), metallic=0.08, roughness=0.86)
 def inlay(m) = m | mat("knife_inlay", color=(0.45, 0.35, 0.21), metallic=0.2, roughness=0.6)
+# Additional finish layers for small hardware / trim
+def bright(m) = m | mat("knife_bright", color=(0.74, 0.76, 0.8), metallic=0.98, roughness=0.14)
+def brushed(m) = m | mat("knife_brushed", color=(0.4, 0.42, 0.46), metallic=0.94, roughness=0.36)
+def blackti(m) = m | mat("knife_blackti", color=(0.04, 0.042, 0.048), metallic=0.86, roughness=0.4)
+def brass(m) = m | mat("knife_brass", color=(0.8, 0.62, 0.28), metallic=0.9, roughness=0.26)
+def g10(m) = m | mat("knife_g10", color=(0.075, 0.08, 0.09), metallic=0.06, roughness=0.9)
+def cord(m) = m | mat("knife_cord", color=(0.11, 0.12, 0.075), metallic=0.0, roughness=0.92)
 
 # ================= BLADE =================
 _blade_p = fillet2d([(0.02,0.034,0.002),(0.148,0.034,0.002),(0.178,0.026,0.02),(0.248,-0.008,0.002),(0.222,-0.024,0.012),(0.15,-0.033,0.03),(0.02,-0.029,0.003)], segs=6)
@@ -13,11 +20,13 @@ _blade_raw = extrude2d(_blade_p, -0.0042, 0.0042, plane="xz")
 # Fuller groove and spine jimping
 _fuller3 = extrude2d(slot2d(0.088, 0.011, at=(0.092, 0.008)), -0.01, 0.01, plane="xz")
 _jimp = [box(0.006, 0.014, 0.007, at=(0.034 + i * 0.011, 0, 0.036)) for i in range(7)]
-blade = _blade_raw | cut(_fuller3) | cut(_jimp) | blade_steel()
+# Sharpening choil notch at the edge base
+_choil_cut = cyl(0.005, 0.02, 28, axis="y", at=(0.033, 0, -0.0305))
+blade = _blade_raw | cut(_fuller3) | cut(_jimp) | cut(_choil_cut) | blade_steel()
 
 # Bright cutting edge strip overlapping the lower bevel
 _edge_p = fillet2d([(0.02,-0.0255,0.001),(0.15,-0.0295,0.001),(0.222,-0.0215,0.001),(0.249,-0.009,0.001),(0.222,-0.0265,0.008),(0.15,-0.035,0.02),(0.02,-0.031,0.002)], segs=6)
-edge = extrude2d(_edge_p, -0.0047, 0.0047, plane="xz") | edge_steel()
+edge = extrude2d(_edge_p, -0.0047, 0.0047, plane="xz") | cut(_choil_cut) | edge_steel()
 
 # ================= GUARD =================
 _guard_raw = box(0.02, 0.044, 0.092, at=(0.014, 0, 0.002)) | bevel(vertical, 0.004, segs=2)
@@ -37,17 +46,85 @@ _inlay_r = box(0.088, 0.003, 0.012, at=(-0.072, 0.017, 0.0)) | bevel(vertical, 0
 inlays = union([_inlay_l, _inlay_r])
 
 # Pins
-_pins_raw = union([cyl(0.0055, 0.036, 16, axis="y", at=(-0.105, 0, 0.0)), cyl(0.0055, 0.036, 16, axis="y", at=(-0.038, 0, 0.0))])
+_pins_raw = union([cyl(0.0055, 0.036, 24, axis="y", at=(-0.105, 0, 0.0)), cyl(0.0055, 0.036, 24, axis="y", at=(-0.038, 0, 0.0))])
 pins = _pins_raw | edge_steel()
 
 # Pommel + lanyard ring
 _pommel_raw = box(0.016, 0.038, 0.054, at=(-0.146, 0, 0)) | bevel(vertical, 0.004, segs=2)
 pommel = _pommel_raw | guard_steel()
-_ring_raw = torus(0.019, 0.005, segs=24, rings=8) | rot(90, 0, 0)
+_ring_raw = torus(0.019, 0.005, segs=32, rings=12) | rot(90, 0, 0)
 lanyard_ring = _ring_raw | move(-0.172, 0, 0) | guard_steel()
 
 # ================= JIMPING / DECOR =================
 # Small tan dot marker near guard
-_marker_l = cyl(0.004, 0.003, 14, axis="y", at=(-0.022, -0.018, 0.014)) | inlay()
-_marker_r = cyl(0.004, 0.003, 14, axis="y", at=(-0.022, 0.018, 0.014)) | inlay()
+_marker_l = cyl(0.004, 0.003, 20, axis="y", at=(-0.022, -0.018, 0.014)) | inlay()
+_marker_r = cyl(0.004, 0.003, 20, axis="y", at=(-0.022, 0.018, 0.014)) | inlay()
 markers = union([_marker_l, _marker_r])
+
+# ================= BLADE DETAILS =================
+# Machined fuller trim frame around the through-slot
+_fuller_trim = slot2d(0.098, 0.021, at=(0.092, 0.008)) | cut2d(slot2d(0.088, 0.011, at=(0.092, 0.008))) | extrude2d(-0.0048, 0.0048, plane="xz")
+blade_fullers = _fuller_trim | brushed()
+
+# Clip-point swedge (polished false edge along the spine)
+_swedge_p = fillet2d([(0.160,0.0300,0.0015),(0.180,0.0226,0.002),(0.2445,-0.0068,0.001),(0.2400,-0.0092,0.001),(0.184,0.0170,0.002),(0.162,0.0240,0.0015)], segs=4)
+blade_swedge = extrude2d(_swedge_p, -0.0046, 0.0046, plane="xz") | bright()
+
+# Raised spine teeth between the jimping notches
+_spine_teeth_raw = union([box(0.0045, 0.0096, 0.0035, at=(0.0395 + i * 0.011, 0, 0.0342)) for i in range(6)])
+blade_spine_teeth = _spine_teeth_raw | brushed()
+
+# Bright bushing ring lining the sharpening choil
+_choil_ring = circle2d(0.006, segs=28) | cut2d(circle2d(0.005, segs=28)) | extrude2d(-0.0049, 0.0049, plane="xz") | move(0.033, 0, -0.0305)
+blade_choil = _choil_ring | bright()
+
+# Satin grind line separating the flat from the cutting bevel
+_grind_p = fillet2d([(0.036,-0.0258,0.0005),(0.15,-0.0293,0.0005),(0.222,-0.0213,0.0005),(0.246,-0.0102,0.0005),(0.2445,-0.0084,0.0005),(0.222,-0.0195,0.0005),(0.15,-0.0275,0.0005),(0.036,-0.0240,0.0005)], segs=3)
+blade_grind_line = extrude2d(_grind_p, -0.0044, 0.0044, plane="xz") | brushed()
+
+# Laser-etched ricasso mark (both flats)
+_etch_raw = union([box(0.010, 0.0092, 0.0016, at=(0.034, 0, 0.0250)), box(0.0045, 0.0092, 0.0016, at=(0.0425, 0, 0.0250)), box(0.002, 0.0092, 0.0016, at=(0.048, 0, 0.0250))])
+blade_etch = _etch_raw | bright()
+
+# ================= GUARD DETAILS =================
+# Hex-socket cap screws on both guard faces
+_gscrew_raw = union([cyl(0.0055, 0.004, 20, axis="y", at=(0.014, s * 0.0228, 0.004)) for s in [-1, 1]])
+guard_screws = _gscrew_raw | bright()
+_gsocket_raw = union([cyl(0.0028, 0.0026, 6, axis="y", at=(0.014, s * 0.0243, 0.004)) for s in [-1, 1]])
+guard_screw_sockets = _gsocket_raw | blackti()
+# Grip serrations on guard top and bottom ends
+_gjimp_raw = union([box(0.016, 0.003, 0.003, at=(0.014, -0.014 + k * 0.007, 0.0488)) for k in range(5)] + [box(0.016, 0.003, 0.003, at=(0.014, -0.014 + k * 0.007, -0.0448)) for k in range(5)])
+guard_jimping = _gjimp_raw | brushed()
+
+# ================= HANDLE DETAILS =================
+# Metal ferrule closing the handle-to-guard gap + brass accent band
+_ferrule_raw = box(0.014, 0.032, 0.056, at=(-0.001, 0, 0)) | bevel(vertical, 0.003, segs=2)
+handle_ferrule = _ferrule_raw | blackti()
+_collar_raw = box(0.0035, 0.034, 0.058, at=(-0.0065, 0, 0)) | bevel(vertical, 0.0012, segs=1)
+handle_collar = _collar_raw | brass()
+
+# Torx-style screws at the two pins + small forward screw pair
+_hscrew_raw = union([cyl(0.0072, 0.0035, 20, axis="y", at=(-0.105, s * 0.0182, 0.0)) for s in [-1, 1]] + [cyl(0.0072, 0.0035, 20, axis="y", at=(-0.038, s * 0.0182, 0.0)) for s in [-1, 1]] + [cyl(0.0045, 0.003, 16, axis="y", at=(-0.022, s * 0.0158, -0.012)) for s in [-1, 1]])
+handle_screws = _hscrew_raw | bright()
+_hsocket_raw = union([cyl(0.0032, 0.002, 6, axis="y", at=(-0.105, s * 0.0195, 0.0)) for s in [-1, 1]] + [cyl(0.0032, 0.002, 6, axis="y", at=(-0.038, s * 0.0195, 0.0)) for s in [-1, 1]] + [cyl(0.002, 0.0018, 6, axis="y", at=(-0.022, s * 0.0170, -0.012)) for s in [-1, 1]])
+handle_screw_sockets = _hsocket_raw | blackti()
+
+# Anti-slip chevron ridges on the grip ribs
+_tex_up = [box(0.0035, 0.003, 0.013) | rot(0, 24, 0) | move(-0.125 + i * 0.022, s * 0.0166, 0.016) for i in range(5) for s in [-1, 1]]
+_tex_dn = [box(0.0035, 0.003, 0.013) | rot(0, -24, 0) | move(-0.125 + i * 0.022, s * 0.0166, -0.016) for i in range(5) for s in [-1, 1]]
+handle_texture = union(_tex_up + _tex_dn) | g10()
+
+# ================= POMMEL DETAILS =================
+# Carbide glass-breaker spike with collar
+_pommel_spike_raw = cone(0.001, 0.0042, 0.009, segs=20) | move(-0.146, 0, -0.032)
+pommel_spike = _pommel_spike_raw | bright()
+_pommel_collar_raw = cyl(0.0058, 0.003, 20, at=(-0.146, 0, -0.0286))
+pommel_spike_collar = _pommel_collar_raw | blackti()
+_pommel_screw_raw = union([cyl(0.0042, 0.003, 6, axis="y", at=(-0.146, s * 0.0198, 0.008)) for s in [-1, 1]])
+pommel_screws = _pommel_screw_raw | bright()
+
+# ================= LANYARD CORD =================
+_cord_raw = torus(0.013, 0.0028, segs=28, rings=10) | rot(90, 0, 0) | move(-0.186, 0, -0.011)
+lanyard_cord = _cord_raw | cord()
+_bead_raw = cyl(0.0042, 0.007, 16, at=(-0.186, 0, -0.0245))
+lanyard_bead = _bead_raw | brass()
