@@ -56,10 +56,26 @@ async function boot() {
     },
   };
 
+  // 设备与网络能力探测：移动端自动使用更省性能的渲染配置
+  const coarse = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+  const mobileUA = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent || '');
+  const isMobileDevice = coarse || mobileUA;
+  let hasSavedSettings = false;
+  try { hasSavedSettings = !!localStorage.getItem(STORAGE_KEY); } catch (e) { /* ignore */ }
+  const settings = loadSettings();
+  // 手机首次进入默认使用「均衡 / 流畅」档位（用户手动改过画质后以用户设置为准）
+  if (isMobileDevice && !hasSavedSettings) {
+    const mem = navigator.deviceMemory;
+    const cores = navigator.hardwareConcurrency;
+    const saveData = !!(navigator.connection && navigator.connection.saveData);
+    const lowEnd = (mem && mem <= 4) || (cores && cores <= 4) || saveData;
+    settings.quality = lowEnd ? 'low' : 'balanced';
+  }
+
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
-      canvas, antialias: true, alpha: false, stencil: false, powerPreference: 'high-performance',
+      canvas, antialias: !isMobileDevice, alpha: false, stencil: false, powerPreference: 'high-performance',
       preserveDrawingBuffer: false,
     });
   } catch (e) {
@@ -71,22 +87,24 @@ async function boot() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // 移动端使用更便宜的阴影过滤，并每两帧更新一次阴影贴图
+  renderer.shadowMap.type = isMobileDevice ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = !isMobileDevice;
+  renderer.shadowMap.needsUpdate = true;
 
-  const settings = loadSettings();
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.08, 440);
   camera.rotation.order = 'YXZ';
 
-  const coarse = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
-  let touchDetected = coarse;
+  let touchDetected = coarse || mobileUA;
   const touchEnabled = () => settings.touchMode === 'on' || (settings.touchMode === 'auto' && touchDetected);
 
   let quality = QUALITY_PRESETS[settings.quality] || QUALITY_PRESETS.high;
   let renderScale = 1;
+  const minRenderScale = isMobileDevice ? 0.6 : 0.7;
   const applyPixelRatio = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, quality.pixelRatio);
-    renderer.setPixelRatio(Math.max(0.7, dpr * renderScale));
+    renderer.setPixelRatio(Math.max(minRenderScale, dpr * renderScale));
   };
   applyPixelRatio();
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -194,11 +212,15 @@ async function boot() {
     if (game) game.currentQualityLabel = labels[settings.quality] || '';
   };
 
+  let autoShadowOff = false;
   const applyQuality = () => {
     quality = QUALITY_PRESETS[settings.quality] || QUALITY_PRESETS.high;
     renderScale = 1;
+    autoShadowOff = false;
     applyPixelRatio();
     renderer.shadowMap.enabled = quality.shadows;
+    renderer.shadowMap.autoUpdate = !isMobileDevice;
+    renderer.shadowMap.needsUpdate = true;
     for (const w of allWorlds) if (w) w.setQuality(quality, renderer);
     scene.traverse((o) => {
       if (o.isMesh && o.material) {
@@ -224,6 +246,33 @@ async function boot() {
     applyTouch();
   };
 
+  // ===== 移动端：进入对局时自动全屏并锁定横屏 =====
+  const lockLandscape = () => {
+    try {
+      const so = screen.orientation || screen.msOrientation;
+      if (so && typeof so.lock === 'function') {
+        const p = so.lock('landscape');
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch (e) { /* 浏览器不支持方向锁定（如 iOS Safari）时忽略 */ }
+  };
+  const enterMobileLandscape = () => {
+    if (!input.touchMode) return;
+    const el = document.documentElement;
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl) { lockLandscape(); return; }
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) { lockLandscape(); return; }
+    try {
+      const p = req.call(el, { navigationUI: 'hide' });
+      if (p && typeof p.then === 'function') {
+        p.then(lockLandscape).catch(() => lockLandscape());
+      } else {
+        lockLandscape();
+      }
+    } catch (e) { lockLandscape(); }
+  };
+
   const startMode = (modeId) => {
     audio.init();
     audio.setVolume(settings.volume);
@@ -235,7 +284,8 @@ async function boot() {
     else if (mode.map === 'duel' && worlds.duel) targetWorld = worlds.duel;
     setWorld(targetWorld);
     game.startMatch(mode.id);
-    if (!input.touchMode) input.requestLock();
+    if (input.touchMode) enterMobileLandscape();
+    else input.requestLock();
   };
 
   const resumeGame = () => {
@@ -358,6 +408,8 @@ async function boot() {
   let adaptTimer = 0;
   let adaptFrames = 0;
   let adaptAccum = 0;
+  let lowStreak = 0;
+  let shadowTick = 0;
   let running = true;
 
   const frame = (now) => {
@@ -369,24 +421,42 @@ async function boot() {
     fpsSmooth = fpsSmooth * 0.92 + (1 / dt) * 0.08;
     game.fps = fpsSmooth;
 
-    // 自适应分辨率：持续低帧率时降低内部渲染分辨率
+    // 自适应分辨率：持续低帧率时降低内部渲染分辨率（移动端可降到 0.6）
     adaptTimer += rawDt;
     adaptFrames++;
     adaptAccum += rawDt;
     if (adaptTimer > 2.4) {
       const avgFps = adaptFrames / Math.max(0.001, adaptAccum);
-      if (avgFps < 44 && renderScale > 0.7 && settings.quality !== 'low') {
-        renderScale = Math.max(0.7, renderScale - 0.12);
+      const lowThreshold = isMobileDevice ? 48 : 44;
+      if (avgFps < lowThreshold && renderScale > minRenderScale && settings.quality !== 'low') {
+        renderScale = Math.max(minRenderScale, renderScale - (isMobileDevice ? 0.15 : 0.12));
         applyPixelRatio();
         renderer.setSize(window.innerWidth, window.innerHeight);
-      } else if (avgFps > 57 && renderScale < 1 && settings.quality === 'high') {
-        renderScale = Math.min(1, renderScale + 0.04);
+        lowStreak++;
+      } else if (avgFps > 56 && renderScale < 1 && (settings.quality === 'high' || isMobileDevice)) {
+        renderScale = Math.min(1, renderScale + 0.05);
         applyPixelRatio();
         renderer.setSize(window.innerWidth, window.innerHeight);
+        lowStreak = 0;
+      } else if (avgFps >= lowThreshold) {
+        lowStreak = 0;
+      }
+      // 移动端降分辨率后仍持续低帧：自动关闭实时阴影，优先保证操作流畅
+      if (isMobileDevice && renderer.shadowMap.enabled && lowStreak >= 2 && avgFps < 36) {
+        autoShadowOff = true;
+        renderer.shadowMap.enabled = false;
+        for (const w of allWorlds) if (w) w.setQuality({ ...quality, shadows: false }, renderer);
+        lowStreak = 0;
       }
       adaptTimer = 0;
       adaptFrames = 0;
       adaptAccum = 0;
+    }
+
+    // 移动端阴影贴图隔帧更新，减少一半阴影渲染开销
+    if (isMobileDevice && renderer.shadowMap.enabled) {
+      shadowTick = (shadowTick + 1) % 2;
+      if (shadowTick === 0) renderer.shadowMap.needsUpdate = true;
     }
 
     game.update(dt);
@@ -405,7 +475,8 @@ async function boot() {
   // 调试 / 自动化测试接口
   window.__BH__ = {
     game, worlds, setWorld, vm, input, ui, audio, renderer, camera, scene, effects, settings,
-    startMode, pauseGame, resumeGame, applySettings,
+    startMode, pauseGame, resumeGame, applySettings, enterMobileLandscape,
+    isMobileDevice, get quality() { return quality; }, get renderScale() { return renderScale; },
     get world() { return world; },
     get state() { return game.state; },
     THREE,

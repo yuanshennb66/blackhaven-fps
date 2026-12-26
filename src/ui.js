@@ -1260,16 +1260,29 @@ export class UI {
     if (adsBtn) adsBtn.classList.toggle('pressed', game.vm.adsT > 0.5);
 
     // 帧率
+    const nowTs = performance.now();
     const fpsEl = $('fps-counter');
     if (fpsEl) {
       const show = this.settings.showFps && game.fps > 0;
       fpsEl.style.display = show ? 'block' : 'none';
-      if (show) txt('fps-counter', `${Math.round(game.fps)} FPS · ${game.currentQualityLabel || ''}`);
+      // 帧率文字每 0.45s 刷新一次，避免每帧写 DOM
+      if (show && nowTs - (this._fpsAt || 0) >= 450) {
+        this._fpsAt = nowTs;
+        txt('fps-counter', `${Math.round(game.fps)} FPS · ${game.currentQualityLabel || ''}`);
+      }
     }
 
-    // 罗盘 / 小地图
-    this._drawCompass(game);
-    this._drawMinimap(game);
+    // 罗盘 / 小地图（触屏端降低重绘频率，减少 2D 画布与合成开销）
+    const compassGap = this.touchMode ? 34 : 0;
+    const mapGap = this.touchMode ? 55 : 0;
+    if (!compassGap || nowTs - (this._compassAt || 0) >= compassGap) {
+      this._compassAt = nowTs;
+      this._drawCompass(game);
+    }
+    if (!mapGap || nowTs - (this._mapAt || 0) >= mapGap) {
+      this._mapAt = nowTs;
+      this._drawMinimap(game);
+    }
 
     // 击杀播报定时隐藏
     if (this.ktUntil && performance.now() > this.ktUntil) {

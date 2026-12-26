@@ -1072,6 +1072,11 @@ body.touch-mode .cb-touch { display: block; }
 @media (max-width: 620px) and (orientation: landscape) {
   body.touch-mode #mobile-weapon-bar { left: 144px; transform: none; }
 }
+/* 触屏端关闭毛玻璃滤镜，降低 GPU 合成开销、提升帧率 */
+body.touch-mode *, body.touch-mode *::before, body.touch-mode *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
 /* 超矮横屏（如 568×320）：隐藏小地图与次要信息行，优先保证生命条与操作键不重叠 */
 @media (max-height: 350px) and (orientation: landscape) {
   body.touch-mode .hud-tl { display: none; }
