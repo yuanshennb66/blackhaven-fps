@@ -1037,3 +1037,9 @@ body.touch-mode .cb-touch { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+/* 小屏：主菜单顶部按钮自动换行，保证「键位调整 / 操作说明 / 设置」在手机上均可点 */
+@media (max-width: 760px) {
+  .menu-top { flex-wrap: wrap; gap: 6px; }
+  .menu-top-actions { flex-wrap: wrap; gap: 5px; }
+  .menu-top-actions .ghost-btn { padding: 5px 8px; font-size: 10.5px; }
+}

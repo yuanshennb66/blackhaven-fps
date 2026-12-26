@@ -90,6 +90,11 @@ export class UI {
       this.audio?.playUi();
       this.openModal('settings');
     });
+    // 主菜单直达键位调整：打开设置并滚动到键位区域
+    $('btn-open-keybinds')?.addEventListener('click', () => {
+      this.audio?.playUi();
+      this.openKeybinds();
+    });
     $('btn-open-controls')?.addEventListener('click', () => {
       this.audio?.playUi();
       this.openModal('controls');
@@ -346,8 +351,8 @@ export class UI {
     if (rules) rules.innerHTML = mode.rules.map((r) => `<li>${r}</li>`).join('');
     const main = document.querySelector('#btn-deploy .deploy-main');
     const sub = document.querySelector('#btn-deploy .deploy-sub');
-    if (main) main.textContent = id === 'training' ? '进入训练场' : id === 'team' ? '加入对抗' : id === 'attack' ? '进入攻防战' : '开始部署';
-    if (sub) sub.textContent = id === 'training' ? 'ENTER FIRING RANGE' : id === 'team' ? 'ENTER TEAM DEATHMATCH' : id === 'attack' ? 'ENTER DUST II · ATTACK / DEFEND' : 'ENTER THE DROP';
+    if (main) main.textContent = id === 'training' ? '进入训练场' : id === 'team' ? '加入对抗' : id === 'attack' ? '进入攻防战' : id === 'duel' ? '开始单挑' : '开始部署';
+    if (sub) sub.textContent = id === 'training' ? 'ENTER FIRING RANGE' : id === 'team' ? 'ENTER TEAM DEATHMATCH' : id === 'attack' ? 'ENTER DUST II · ATTACK / DEFEND' : id === 'duel' ? 'ENTER 1V1 DUEL' : 'ENTER THE DROP';
     if (notify) this.callbacks.onModeChange?.(id);
   }
 
@@ -510,6 +515,14 @@ export class UI {
     } else if (name === 'controls') $('controls-modal')?.classList.remove('hidden');
   }
 
+  openKeybinds() {
+    this.openModal('settings');
+    requestAnimationFrame(() => {
+      const sec = document.querySelector('#settings-modal .kb-section');
+      if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: 'start', behavior: 'auto' });
+    });
+  }
+
   closeModal(name) {
     if (name === 'settings' || !name) {
       this.stopCapture();
@@ -566,7 +579,7 @@ export class UI {
     $('crosshair')?.classList.remove('ads');
     $('pause')?.classList.remove('hidden');
     const line = $('pause-mode-line');
-    if (line && mode) line.textContent = `${mode.name} · ${mode.duration ? '5 分钟' : '自由训练'}${mode.id === 'ffa' ? ' · 6 人无限复活' : mode.id === 'team' ? ' · 3V3 团队对抗' : ''}`;
+    if (line && mode) line.textContent = `${mode.name} · ${mode.duration ? '5 分钟' : '自由训练'}${mode.id === 'ffa' ? ' · 6 人无限复活' : mode.id === 'team' ? ' · 3V3 团队对抗' : mode.id === 'duel' ? ' · 1V1 单挑 · 先取 8 杀' : ''}`;
     const isTraining = !!mode && mode.id === 'training';
     const endBtn = $('btn-end-training');
     if (endBtn) endBtn.classList.toggle('hidden', !isTraining);
@@ -782,6 +795,15 @@ export class UI {
         <table class="sb-table"><thead><tr><th>${isAttack ? '进攻方（你）' : 'ALPHA 小队'}</th><th class="num">击杀</th><th class="num">死亡</th><th class="num">爆头</th></tr></thead><tbody>${alpha.map((p) => row(p, 'alpha')).join('')}</tbody></table>
         <table class="sb-table" style="margin-top:10px"><thead><tr><th>${isAttack ? '防守方' : 'BRAVO 小队'}</th><th class="num">击杀</th><th class="num">死亡</th><th class="num">爆头</th></tr></thead><tbody>${bravo.map((p) => row(p, 'bravo')).join('')}</tbody></table>
         <div class="sb-hint">${isAttack ? `先赢 ${ATTACK_CONFIG.winsNeeded} 回合获胜 · 当前第 ${game.attack?.round || 1} 回合` : '5 分钟内团队击杀数领先者获胜'}</div>`;
+      return;
+    }
+    if (game.modeId === 'duel') {
+      const target = game.duelTarget || MODES.duel?.killTarget || 8;
+      const all = [game.playerEntity, ...game.bots].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || b.headshots - a.headshots);
+      el.innerHTML = `<div class="sb-head"><h3>一打一 · 实时战绩</h3><span>1V1 DUEL</span></div>
+        <table class="sb-table"><thead><tr><th>#</th><th>佣兵</th><th class="num">击杀</th><th class="num">死亡</th><th class="num">爆头</th></tr></thead><tbody>
+        ${all.map((p, i) => `<tr class="${p.isPlayer ? 'me' : ''}"><td class="num">${pad2(i + 1)}</td><td class="nm"><i style="background:${p.isPlayer ? '#ff9d3c' : p.color}"></i>${p.isPlayer ? '你 · GHOST-01' : p.name}</td><td class="num">${p.kills}</td><td class="num">${p.deaths}</td><td class="num">${p.headshots}</td></tr>`).join('')}
+        </tbody></table><div class="sb-hint">先取 ${target} 杀立即获胜 · 5 分钟到点击杀领先者胜 · 无限复活</div>`;
       return;
     }
     const all = [game.playerEntity, ...game.bots].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || b.headshots - a.headshots);
@@ -1071,6 +1093,12 @@ export class UI {
       const aAlive = game.bots.filter((b) => b.alive && b.team === 'alpha').length + (p.alive ? 1 : 0);
       const bAlive = game.bots.filter((b) => b.alive && b.team === 'bravo').length;
       txt('hud-alive', `进攻 ${aAlive} · 防守 ${bAlive}`);
+    } else if (mode.id === 'duel') {
+      txt('hud-timer', formatTime(game.timeLeft));
+      const target = game.duelTarget || MODES.duel?.killTarget || 8;
+      txt('hud-objective', `先取 ${target} 杀获胜`);
+      const rival = game.bots[0];
+      txt('hud-alive', rival ? `${rival.kills} 杀对手` : '1V1');
     } else {
       txt('hud-timer', formatTime(game.timeLeft));
       txt('hud-objective', mode.id === 'team' ? '团队击杀领先者获胜' : '击杀最多者获胜');
@@ -1294,6 +1322,27 @@ export class UI {
           <div class="atk-row"><span>存活：进攻 ${aliveA} / 防守 ${aliveB}</span><b>主攻 ${a.site}</b></div>
         </div>
         <div class="tr-zones">${tip}</div>`;
+      return;
+    }
+    if (mode === 'duel') {
+      const rival = game.bots[0];
+      const target = game.duelTarget || MODES.duel?.killTarget || 8;
+      const myK = game.playerEntity.kills;
+      const opK = rival ? rival.kills : 0;
+      const sig = `duel|${myK}|${opK}|${Math.ceil(game.timeLeft)}`;
+      if (sig === this.scoreSig) return;
+      this.scoreSig = sig;
+      panel.innerHTML = `<div class="sp-head"><b>一打一 // 1V1 单挑</b><span>先取 ${target} 杀</span></div>
+        <div class="team-score">
+          <div class="ts-side alpha"><span class="ts-tag">GHOST-01（你）</span><span class="ts-num">${myK}</span></div>
+          <span class="ts-vs">VS</span>
+          <div class="ts-side bravo"><span class="ts-tag">${rival ? rival.name : '对手'}</span><span class="ts-num">${opK}</span></div>
+        </div>
+        <div class="atk-info">
+          <div class="atk-row"><span>胜利条件</span><b>${target} 杀 / 5 分钟领先</b></div>
+          <div class="atk-row"><span>剩余时间</span><b>${formatTime(game.timeLeft)}</b></div>
+        </div>
+        <div class="tr-zones">无限复活 · 击杀对手 ${target} 次立即获胜</div>`;
       return;
     }
     if (mode === 'training') {

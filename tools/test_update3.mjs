@@ -32,7 +32,7 @@ const menu = await ev(() => {
   const slotBtns = Array.from(document.querySelectorAll('#loadout-slots button')).map((x) => x.dataset.slot);
   return { cards, slotBtns, modes: Object.keys(b.game ? { ...{} } : {}), weapons: Object.keys(b.vm.models).length };
 });
-check('主菜单含 4 个模式（大乱斗/团队/攻防/训练场）', menu.cards.join(',') === 'ffa,team,attack,training', menu.cards.join(','));
+check('主菜单含 5 个模式（大乱斗/团队/一打一/攻防/训练场）', menu.cards.join(',') === 'ffa,team,duel,attack,training', menu.cards.join(','));
 check('军械库 3 个槽位（主武器/副武器/近战）', menu.slotBtns.join(',') === 'primary,secondary,melee', menu.slotBtns.join(','));
 check('19 件武器模型全部加载', menu.weapons === 19, `models=${menu.weapons}`);
 
@@ -425,7 +425,7 @@ const nade = await ev(async () => {
   // 烟雾弹
   g.nadeIdx = 2;
   out.smokeThrown = g.throwNade();
-  await wait(1700);
+  await wait(2100);
   out.smokes = g.smokes.length;
   const s0 = g.smokes[0];
   out.smokeBlock = s0 ? g.smokeBlocks(s0.x, 1.5, s0.z + 6, s0.x, 1.5, s0.z - 6) : false;

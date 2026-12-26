@@ -216,6 +216,7 @@ export class Game {
     this.camPunch = 0;
     this.shake = { amp: 0, time: 0, dur: 0.001, seed: 0 };
     this.training = { score: 0, shots: 0, hits: 0, headshots: 0, combo: 0, comboTimer: 0, maxCombo: 0, lastHitTime: -99, elapsed: 0 };
+    this.duelTarget = 0;
     this.fovCurrent = BASE_FOV;
 
     // 重置玩家与战绩
@@ -278,6 +279,8 @@ export class Game {
       this._setupTraining();
     } else if (mode.id === 'attack') {
       this._setupAttackMatch();
+    } else if (mode.id === 'duel') {
+      this._setupDuelMatch();
     } else if (mode.id === 'team') {
       this._setupTeamMatch();
     } else {
@@ -364,6 +367,24 @@ export class Game {
       bot.spawnProtectUntil = 1.1;
       this.bots.push(bot);
     }
+    const psp = spawns[0] || valid[0] || { x: 0, z: 60 };
+    this._spawnPlayer(psp, 2.4, true);
+  }
+
+  // 一打一模式：玩家 vs 1 名精英 AI 佣兵，先取 8 杀或 5 分钟击杀领先者胜
+  _setupDuelMatch() {
+    const valid = this._validSpawns();
+    const spawns = this._pickSpreadSpawns(valid, 2);
+    const profile = { ...BOT_ROSTER[0] };
+    const sp = spawns[1] || spawns[0];
+    const f = this._facingCenter(sp.x, sp.z);
+    const bot = new Bot({
+      id: 'bot_duel', profile, team: 'ffa', game: this, scene: this.scene,
+      x: sp.x, z: sp.z, yaw: f.botYaw, teamLabel: 'DUEL',
+    });
+    bot.spawnProtectUntil = 1.1;
+    this.bots.push(bot);
+    this.duelTarget = MODES.duel.killTarget || 8;
     const psp = spawns[0] || valid[0] || { x: 0, z: 60 };
     this._spawnPlayer(psp, 2.4, true);
   }
@@ -2307,7 +2328,7 @@ export class Game {
   getEnemiesFor(bot) {
     if (this.modeId === 'training') return [];
     const list = [];
-    if (this.modeId === 'ffa') {
+    if (this.modeId === 'ffa' || this.modeId === 'duel') {
       list.push(this.playerEntity);
       for (const b of this.bots) if (b !== bot) list.push(b);
     } else if (bot.team === 'alpha') {
@@ -2434,6 +2455,14 @@ export class Game {
     for (const bot of this.bots) bot.updateNameplate(this, dt);
 
     // 结束条件
+    if (this.modeId === 'duel') {
+      const target = this.duelTarget || MODES.duel.killTarget || 8;
+      const rival = this.bots[0];
+      if (pe.kills >= target || (rival && rival.kills >= target)) {
+        this._endMatch();
+        return;
+      }
+    }
     if (this.mode.duration > 0 && this.timeLeft <= 0) {
       this._endMatch();
       return;
@@ -2561,6 +2590,39 @@ export class Game {
       { label: '最高连杀', value: pe.bestStreak || 0 },
       { label: 'K/D', value: kd },
     ];
+    if (this.modeId === 'duel') {
+      const rival = this.bots[0];
+      const myK = pe.kills;
+      const opK = rival ? rival.kills : 0;
+      const target = this.duelTarget || MODES.duel.killTarget || 8;
+      const win = myK > opK;
+      const draw = myK === opK;
+      const title = draw ? '平局' : win ? '胜利' : '战败';
+      const cls = draw ? 'draw' : win ? 'win' : 'lose';
+      const reached = myK >= target || opK >= target;
+      const standings = [pe, rival].filter(Boolean).map((p) => ({
+        name: p.isPlayer ? 'GHOST-01' : p.name,
+        isPlayer: !!p.isPlayer,
+        kills: p.kills,
+        deaths: p.deaths,
+        headshots: p.headshots,
+        color: p.isPlayer ? '#ff9d3c' : p.color,
+      }));
+      standings.sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || b.headshots - a.headshots);
+      standings.forEach((p, i) => {
+        p.rank = i + 1;
+        p.kd = p.deaths ? (p.kills / p.deaths).toFixed(2) : p.kills.toFixed(2);
+      });
+      let note;
+      if (draw) note = `<b>势均力敌的单挑。</b>双方战成 <b>${myK} : ${opK}</b>，下次再分高下。`;
+      else if (win) note = `<b>单挑获胜！</b>你以 <b>${myK} : ${opK}</b> 击败精英佣兵${reached && myK >= target ? `，率先拿下 <b>${target}</b> 次击杀` : ''}。${pe.headshots > 0 ? `其中 <b>${pe.headshots}</b> 次爆头。` : '多瞄准头部可触发震屏与更高伤害。'}`;
+      else note = `<b>惜败。</b>对手以 <b>${opK} : ${myK}</b> 赢下这场 1V1。利用掩体卡视野、控制交火距离，再挑战一次。`;
+      return {
+        type: 'ffa', title, cls, kicker: 'AFTER ACTION REPORT // 战后报告', modeChip: '一打一 · 1V1 DUEL',
+        subtitle: `1V1 单挑结束 · 你 ${myK} : ${opK} 对手 · 先取 ${target} 杀获胜`,
+        stats, standings, note,
+      };
+    }
     if (this.modeId === 'ffa') {
       const all = [pe, ...this.bots].map((p) => ({
         name: p.isPlayer ? 'GHOST-01' : p.name,

@@ -334,6 +334,13 @@ export const MODES = {
     rules: ['3V3 团队对抗', '与 2 名 AI 队友并肩作战', '5 分钟限时 · 团队击杀多者胜', '队友与敌军均会无限复活'],
     accent: '#45d6ff',
   },
+  duel: {
+    id: 'duel', name: '一打一', en: '1V1 DUEL', badge: '单挑对决 · 1V1', duration: 300, respawn: 2.2,
+    killTarget: 8,
+    desc: '1V1 单挑：你与一名精英 AI 佣兵正面对决，无限复活。先拿下 8 次击杀立即获胜；若 5 分钟时间耗尽，则击杀数领先者胜。',
+    rules: ['1V1 单挑 · 你 vs 精英 AI 佣兵', '先拿下 8 次击杀立即获胜', '无限复活 · 2.2 秒重返战场', '5 分钟限时 · 击杀数领先者胜'],
+    accent: '#ff5a9d',
+  },
   attack: {
     id: 'attack', name: '攻防模式', en: 'ATTACK / DEFEND', badge: '爆破对抗 · 沙二地图', duration: 0, respawn: 0,
     map: 'dust2',
@@ -349,7 +356,7 @@ export const MODES = {
   },
 };
 
-export const MODE_ORDER = ['ffa', 'team', 'attack', 'training'];
+export const MODE_ORDER = ['ffa', 'team', 'duel', 'attack', 'training'];
 
 // ================= 键位配置 =================
 // 动作 → KeyboardEvent.code；可在「设置 → 键位调整」中自定义并持久化

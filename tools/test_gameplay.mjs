@@ -20,7 +20,7 @@ page.on('console', (m) => { const t = m.text(); if (!t.includes('GPU stall') && 
 page.on('pageerror', (e) => logs.push(`[PAGEERROR] ${e.stack || e.message}`));
 page.on('response', (r) => { if (r.status() >= 400) logs.push(`[HTTP ${r.status()}] ${r.url()}`); });
 
-await page.goto('http://localhost:5173/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+await page.goto(process.env.BH_URL || 'http://localhost:5173/', { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForFunction(() => window.__BH__ && window.__BH__.state === 'menu', { timeout: 45000 });
 await page.waitForTimeout(800);
 await page.screenshot({ path: `${outDir}/10_menu_final.png` });

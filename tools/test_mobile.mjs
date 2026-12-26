@@ -13,7 +13,7 @@ async function newMobilePage(viewport) {
   const logs = [];
   page.on('pageerror', (e) => logs.push('PAGEERROR ' + (e.stack || e.message)));
   page.on('console', (m) => { if (m.type() === 'error') logs.push('ERR ' + m.text()); });
-  await page.goto('http://localhost:5173/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(process.env.BH_URL || 'http://localhost:5173/', { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => window.__BH__ && window.__BH__.state === 'menu', { timeout: 45000 });
   await page.waitForTimeout(900);
   return { page, logs, ctx };
