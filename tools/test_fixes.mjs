@@ -155,7 +155,69 @@ const afterRelease = await ev(() => {
 });
 check('松开右键后退出开镜与狙击镜，滑铲结束后恢复站立', afterRelease.adsT < 0.15 && !afterRelease.scoped && !afterRelease.bodyScoped && afterRelease.slideT === 0, JSON.stringify(afterRelease));
 
-check('全程无控制台错误 / 页面异常', errs.length === 0, errs.slice(0, 2).join(' | '));
+check('桌面端全程无控制台错误 / 页面异常', errs.length === 0, errs.slice(0, 2).join(' | '));
+
+// ================= 4. 手机横屏一打一 HUD 不重叠 + 暂停面板可完整滚动 =================
+for (const [w, h, tag] of [[844, 390, '844x390'], [667, 375, '667x375'], [568, 320, '568x320']]) {
+  const ctx = await browser.newContext({
+    viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+  });
+  const m = await ctx.newPage();
+  const merrs = [];
+  m.on('pageerror', (e) => merrs.push(e.message));
+  await m.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await m.waitForFunction(() => window.__BH__ && window.__BH__.state === 'menu', null, { timeout: 30000 });
+  await m.waitForTimeout(500);
+  await m.locator('#mode-cards .mode-card[data-mode="duel"]').tap();
+  await m.waitForTimeout(200);
+  await m.locator('#btn-deploy').tap();
+  await m.waitForFunction(() => window.__BH__.state === 'playing' && window.__BH__.game.modeId === 'duel', null, { timeout: 15000 });
+  await m.waitForTimeout(900);
+  const hud = await m.evaluate(() => {
+    const sels = ['.hud-tl', '.hud-tr', '#score-panel', '#mobile-weapon-bar', '#weapon-wrap', '.hud-bl', '#btn-fire', '#btn-ads', '#btn-throw', '#btn-shop', '#btn-score', '#btn-pause', '#joystick', '#btn-jump', '#btn-crouch', '#btn-reload', '#btn-inspect', '#btn-knife'];
+    const rects = [];
+    for (const s of sels) {
+      const el = document.querySelector(s);
+      if (!el) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      rects.push({ s, l: r.left, t: r.top, r: r.right, b: r.bottom });
+    }
+    const overlaps = [];
+    const ignore = (a, b) => {
+      if ((a === '.hud-tr' && b === '#score-panel') || (b === '.hud-tr' && a === '#score-panel')) return true;
+      // 圆形按钮外接矩形轻微相交但圆面不相交
+      if ((a === '#btn-fire' && b === '#btn-crouch') || (b === '#btn-fire' && a === '#btn-crouch')) return true;
+      return false;
+    };
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+      const a = rects[i], b = rects[j];
+      if (ignore(a.s, b.s)) continue;
+      const ox = Math.min(a.r, b.r) - Math.max(a.l, b.l);
+      const oy = Math.min(a.b, b.b) - Math.max(a.t, b.t);
+      if (ox > 2 && oy > 2) overlaps.push(`${a.s} x ${b.s} (${Math.round(ox)}x${Math.round(oy)})`);
+    }
+    const panel = document.getElementById('score-panel')?.getBoundingClientRect();
+    const jump = document.getElementById('btn-jump')?.getBoundingClientRect();
+    return { overlaps, panelBottom: panel ? Math.round(panel.bottom) : 0, jumpTop: jump ? Math.round(jump.top) : 0 };
+  });
+  check(`手机横屏 ${tag} 一打一 HUD：计分卡/小地图/武器卡与全部触控键无重叠`, hud.overlaps.length === 0, JSON.stringify(hud));
+  // 暂停面板在小屏可从顶部完整显示并滚动
+  await m.evaluate(() => window.__BH__.ui.showPause(window.__BH__.game.mode));
+  await m.waitForTimeout(300);
+  const pz = await m.evaluate(() => {
+    const scr = document.getElementById('pause');
+    const panel = scr.querySelector('.pause-panel');
+    const r = panel.getBoundingClientRect();
+    return { top: Math.round(r.top), panelH: Math.round(r.height), scrollH: scr.scrollHeight, clientH: scr.clientHeight, overflowY: getComputedStyle(scr).overflowY };
+  });
+  check(`手机横屏 ${tag} 暂停面板：顶部不被裁切且可滚动查看全部内容`, pz.top >= 0 && (pz.scrollH <= pz.clientH || pz.overflowY === 'auto' || pz.overflowY === 'scroll'), JSON.stringify(pz));
+  check(`手机横屏 ${tag} 无页面异常`, merrs.length === 0, merrs.slice(0, 2).join(' | '));
+  await ctx.close();
+}
 
 await browser.close();
 const passed = results.filter((r) => r.ok).length;
